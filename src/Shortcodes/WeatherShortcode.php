@@ -85,9 +85,19 @@ class WeatherShortcode extends BaseShortcode
     private function getCoordinatesFromZip(string $zip, string $country): ?array
     {
         $cacheKey = "geo_{$country}_{$zip}";
-        $data = $this->getFromCache($cacheKey);
+        $cached = $this->getFromCache($cacheKey);
+        // The cache sits in the shared temp dir, so its contents are not trusted to have the expected shape.
+        $data = null;
+        if (
+            is_array($cached)
+            && is_numeric($cached['lat'] ?? null)
+            && is_numeric($cached['lon'] ?? null)
+            && is_string($cached['name'] ?? null)
+        ) {
+            $data = ['lat' => (float)$cached['lat'], 'lon' => (float)$cached['lon'], 'name' => $cached['name']];
+        }
 
-        if (!$data) {
+        if ($data === null) {
             $url = 'https://api.zippopotam.us/' . rawurlencode($country) . '/' . rawurlencode($zip);
             $json = $this->fetchJson($url);
 
@@ -113,14 +123,14 @@ class WeatherShortcode extends BaseShortcode
     }
 
     /**
-     * @return array<string, mixed>|null
+     * @return array{temperature: float, windspeed: float, weathercode: int}|null
      */
     private function getWeather(string $lat, string $long): ?array
     {
         $cacheKey = "weather_{$lat}_{$long}";
-        $data = $this->getFromCache($cacheKey, 3600); // 1 hour cache
+        $data = $this->toWeather($this->getFromCache($cacheKey, 3600)); // 1 hour cache
 
-        if (!$data) {
+        if ($data === null) {
             $url = 'https://api.open-meteo.com/v1/forecast?' . http_build_query([
                 'latitude' => $lat,
                 'longitude' => $long,
@@ -128,13 +138,36 @@ class WeatherShortcode extends BaseShortcode
             ]);
             $json = $this->fetchJson($url);
 
-            if (isset($json['current_weather']) && is_array($json['current_weather'])) {
-                $data = $json['current_weather'];
+            $data = $this->toWeather($json['current_weather'] ?? null);
+            if ($data !== null) {
                 $this->saveToCache($cacheKey, $data);
             }
         }
 
         return $data;
+    }
+
+    /**
+     * Both the shared temp-dir cache and the API response are untrusted, so check their shape.
+     *
+     * @return array{temperature: float, windspeed: float, weathercode: int}|null
+     */
+    private function toWeather(mixed $raw): ?array
+    {
+        if (
+            !is_array($raw)
+            || !is_numeric($raw['temperature'] ?? null)
+            || !is_numeric($raw['windspeed'] ?? null)
+            || !is_numeric($raw['weathercode'] ?? null)
+        ) {
+            return null;
+        }
+
+        return [
+            'temperature' => (float)$raw['temperature'],
+            'windspeed' => (float)$raw['windspeed'],
+            'weathercode' => (int)$raw['weathercode'],
+        ];
     }
 
     /**
