@@ -8,6 +8,7 @@ use EICC\StaticForge\Commands\InitCommand;
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Yaml\Yaml;
 
 class InitCommandTest extends UnitTestCase
 {
@@ -88,6 +89,41 @@ class InitCommandTest extends UnitTestCase
         $content = file_get_contents($this->testDir . '/content/index.md');
         $this->assertNotFalse($content);
         $this->assertStringContainsString('Welcome to StaticForge', $content);
+    }
+
+    /**
+     * A template named in frontmatter is looked up inside the site's active theme, which for a new site is the
+     * one siteconfig.yaml names. Sample content that names a template the theme lacks fails the first render.
+     */
+    public function testEveryTemplateNamedBySampleContentExistsInTheNewSitesTheme(): void
+    {
+        $application = new Application();
+        $application->addCommand(new InitCommand());
+        $commandTester = new CommandTester($application->find('site:init'));
+
+        $commandTester->execute([]);
+
+        $config = Yaml::parseFile($this->testDir . '/siteconfig.yaml');
+        $theme = $config['site']['template'] ?? null;
+        $this->assertIsString($theme);
+        $this->assertFileExists($this->testDir . "/templates/{$theme}/base.html.twig");
+
+        $pages = glob($this->testDir . '/content/*.md');
+        $this->assertNotEmpty($pages);
+        foreach ($pages as $page) {
+            $content = file_get_contents($page);
+            $this->assertNotFalse($content);
+            if (preg_match('/\A---\R(.*?)\R---/s', $content, $match) !== 1) {
+                continue;
+            }
+            $name = Yaml::parse($match[1])['template'] ?? null;
+            if ($name !== null) {
+                $this->assertFileExists(
+                    $this->testDir . "/templates/{$theme}/{$name}.html.twig",
+                    basename($page) . " names template '{$name}', which the '{$theme}' theme does not have"
+                );
+            }
+        }
     }
 
     public function testExecuteDoesNotOverwriteExistingFilesWithoutForce(): void

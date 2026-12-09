@@ -167,7 +167,6 @@ YAML, FILE_APPEND);
 ---
 title: Welcome to StaticForge
 description: Your new static site is ready!
-template: staticforce
 ---
 
 # Welcome to StaticForge
