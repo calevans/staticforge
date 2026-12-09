@@ -10,10 +10,9 @@ use EICC\StaticForge\Core\EventManager;
 use EICC\StaticForge\Core\FeatureFactory;
 use EICC\StaticForge\Features\Categories\Feature;
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
 
-/**
- * @covers \EICC\StaticForge\Features\Categories\Feature
- */
+#[CoversClass(Feature::class)]
 class FeatureTest extends UnitTestCase
 {
     private Feature $feature;

@@ -109,6 +109,7 @@ class InitCommandTest extends UnitTestCase
         $this->assertFileExists($this->testDir . "/templates/{$theme}/base.html.twig");
 
         $pages = glob($this->testDir . '/content/*.md');
+        $this->assertIsArray($pages);
         $this->assertNotEmpty($pages);
         foreach ($pages as $page) {
             $content = file_get_contents($page);

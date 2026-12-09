@@ -58,7 +58,7 @@ class ListFeaturesCommandTest extends TestCase
 
     public function testExecuteWithNoFeatures(): void
     {
-        $featureManager = $this->createMock(FeatureManager::class);
+        $featureManager = $this->createStub(FeatureManager::class);
         $featureManager->method('getFeatureStatuses')
             ->willReturn([]);
 

@@ -22,8 +22,8 @@ class MenuBuilderStaticMenusTest extends TestCase
         $this->container = new Container();
         $this->eventManager = new EventManager();
 
-        // Create mock logger
-        $logger = $this->createMock(\EICC\Utils\Log::class);
+        // Create stub logger
+        $logger = $this->createStub(\EICC\Utils\Log::class);
         $this->container->stuff('logger', fn() => $logger);
 
         $menuBuilder = (new FeatureFactory($this->container))->make(Feature::class);

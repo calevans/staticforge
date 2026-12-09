@@ -12,31 +12,32 @@ use EICC\StaticForge\Core\Events\UploadCheckFileEvent;
 use EICC\StaticForge\Core\EventManager;
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
 use EICC\Utils\Log;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use Symfony\Component\Console\Output\BufferedOutput;
 
 class SiteUploaderTest extends UnitTestCase
 {
     private SiteUploader $uploader;
-    /** @var SftpClient&MockObject */
-    private SftpClient $mockClient;
-    /** @var Log&MockObject */
-    private Log $mockLogger;
-    /** @var UploadCheckService&MockObject */
-    private UploadCheckService $mockCheckService;
-    /** @var EventManager&MockObject */
-    private EventManager $mockEventManager;
+    private SftpClient&Stub $mockClient;
+    private Log&Stub $mockLogger;
+    private UploadCheckService&Stub $mockCheckService;
+    private EventManager&Stub $mockEventManager;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->mockClient = $this->createMock(SftpClient::class);
-        $this->mockLogger = $this->createMock(Log::class);
-        $this->mockCheckService = $this->createMock(UploadCheckService::class);
-        $this->mockEventManager = $this->createMock(EventManager::class);
+        $this->mockClient = $this->createStub(SftpClient::class);
+        $this->mockLogger = $this->createStub(Log::class);
+        $this->mockCheckService = $this->createStub(UploadCheckService::class);
+        $this->mockEventManager = $this->createStub(EventManager::class);
 
-        $this->uploader = new SiteUploader(
-            $this->mockClient,
+        $this->uploader = $this->makeUploader($this->mockClient);
+    }
+
+    private function makeUploader(SftpClient $client): SiteUploader
+    {
+        return new SiteUploader(
+            $client,
             $this->mockLogger,
             $this->mockCheckService,
             $this->mockEventManager
@@ -89,6 +90,8 @@ class SiteUploaderTest extends UnitTestCase
 
     public function testUploadDryRun(): void
     {
+        $client = $this->createMock(SftpClient::class);
+        $this->uploader = $this->makeUploader($client);
         $tmpDir = sys_get_temp_dir() . '/staticforge_test_' . uniqid();
         mkdir($tmpDir);
         touch($tmpDir . '/file1.txt');
@@ -97,16 +100,16 @@ class SiteUploaderTest extends UnitTestCase
             $output = new BufferedOutput();
 
             // SftpClient should read manifest
-            $this->mockClient->method('readFile')->willReturn(null); // No manifest
+            $client->method('readFile')->willReturn(null); // No manifest
 
             // Should NOT upload
-            $this->mockClient->expects($this->never())->method('uploadFile');
+            $client->expects($this->never())->method('uploadFile');
 
             // Hashes
             $this->mockCheckService->method('calculateHash')->willReturn('hash123');
 
             // Event
-            $this->mockEventManager->method('fire')->will($this->returnArgument(1));
+            $this->mockEventManager->method('fire')->willReturnArgument(1);
 
             $errorCount = $this->uploader->upload($tmpDir, '/remote', true, $output);
 
@@ -122,6 +125,8 @@ class SiteUploaderTest extends UnitTestCase
 
     public function testUploadSuccess(): void
     {
+        $client = $this->createMock(SftpClient::class);
+        $this->uploader = $this->makeUploader($client);
         $tmpDir = sys_get_temp_dir() . '/staticforge_test_' . uniqid();
         mkdir($tmpDir);
         touch($tmpDir . '/file1.txt');
@@ -129,19 +134,19 @@ class SiteUploaderTest extends UnitTestCase
         try {
             $output = new BufferedOutput();
 
-            $this->mockClient->method('readFile')->willReturn(null); // No manifest
+            $client->method('readFile')->willReturn(null); // No manifest
             $this->mockCheckService->method('calculateHash')->willReturn('hash123');
 
             // Pass-through event
-            $this->mockEventManager->method('fire')->will($this->returnArgument(1));
+            $this->mockEventManager->method('fire')->willReturnArgument(1);
 
-            $this->mockClient->expects($this->once())
+            $client->expects($this->once())
                 ->method('uploadFile')
                 ->with($tmpDir . '/file1.txt', '/remote/file1.txt')
                 ->willReturn(true);
 
             // Manifest update
-            $this->mockClient->expects($this->atLeastOnce())
+            $client->expects($this->atLeastOnce())
                 ->method('putContent'); // For manifest and .htaccess
 
             $errorCount = $this->uploader->upload($tmpDir, '/remote', false, $output);
@@ -157,6 +162,8 @@ class SiteUploaderTest extends UnitTestCase
 
     public function testUploadFailure(): void
     {
+        $client = $this->createMock(SftpClient::class);
+        $this->uploader = $this->makeUploader($client);
         $tmpDir = sys_get_temp_dir() . '/staticforge_test_' . uniqid();
         mkdir($tmpDir);
         touch($tmpDir . '/file1.txt');
@@ -164,11 +171,11 @@ class SiteUploaderTest extends UnitTestCase
         try {
             $output = new BufferedOutput();
 
-            $this->mockClient->method('readFile')->willReturn(null);
+            $client->method('readFile')->willReturn(null);
             $this->mockCheckService->method('calculateHash')->willReturn('hash123');
-            $this->mockEventManager->method('fire')->will($this->returnArgument(1));
+            $this->mockEventManager->method('fire')->willReturnArgument(1);
 
-            $this->mockClient->expects($this->once())
+            $client->expects($this->once())
                 ->method('uploadFile')
                 ->willReturn(false);
 
@@ -185,6 +192,8 @@ class SiteUploaderTest extends UnitTestCase
 
     public function testUploadMigratesLegacyListFormatManifest(): void
     {
+        $client = $this->createMock(SftpClient::class);
+        $this->uploader = $this->makeUploader($client);
         $tmpDir = sys_get_temp_dir() . '/staticforge_test_' . uniqid();
         mkdir($tmpDir);
         touch($tmpDir . '/file1.txt');
@@ -194,13 +203,13 @@ class SiteUploaderTest extends UnitTestCase
             $output->setVerbosity(BufferedOutput::VERBOSITY_VERBOSE);
 
             // Legacy manifest format: a flat JSON list of paths instead of a map
-            $this->mockClient->method('readFile')->willReturn(json_encode(['file1.txt', 'old-file.txt']));
+            $client->method('readFile')->willReturn(json_encode(['file1.txt', 'old-file.txt']));
             $this->mockCheckService->method('calculateHash')->willReturn('hash123');
-            $this->mockEventManager->method('fire')->will($this->returnArgument(1));
+            $this->mockEventManager->method('fire')->willReturnArgument(1);
 
             // Since legacy manifest maps to null hashes, the file should be re-uploaded
-            $this->mockClient->method('deleteFile')->willReturn(true);
-            $this->mockClient->expects($this->once())
+            $client->method('deleteFile')->willReturn(true);
+            $client->expects($this->once())
                 ->method('uploadFile')
                 ->willReturn(true);
 
@@ -217,6 +226,8 @@ class SiteUploaderTest extends UnitTestCase
 
     public function testUploadHandlesInvalidManifestJson(): void
     {
+        $client = $this->createMock(SftpClient::class);
+        $this->uploader = $this->makeUploader($client);
         $tmpDir = sys_get_temp_dir() . '/staticforge_test_' . uniqid();
         mkdir($tmpDir);
         touch($tmpDir . '/file1.txt');
@@ -225,11 +236,11 @@ class SiteUploaderTest extends UnitTestCase
             $output = new BufferedOutput();
 
             // Malformed JSON content for the manifest
-            $this->mockClient->method('readFile')->willReturn('{not valid json');
+            $client->method('readFile')->willReturn('{not valid json');
             $this->mockCheckService->method('calculateHash')->willReturn('hash123');
-            $this->mockEventManager->method('fire')->will($this->returnArgument(1));
+            $this->mockEventManager->method('fire')->willReturnArgument(1);
 
-            $this->mockClient->expects($this->once())
+            $client->expects($this->once())
                 ->method('uploadFile')
                 ->willReturn(true);
 
@@ -246,6 +257,8 @@ class SiteUploaderTest extends UnitTestCase
 
     public function testFailedUploadOfChangedFileNeverDeletesAnything(): void
     {
+        $client = $this->createMock(SftpClient::class);
+        $this->uploader = $this->makeUploader($client);
         $tmpDir = sys_get_temp_dir() . '/staticforge_test_' . uniqid();
         mkdir($tmpDir);
         touch($tmpDir . '/changed.html');
@@ -255,16 +268,16 @@ class SiteUploaderTest extends UnitTestCase
 
             // changed.html is in the old manifest with a different hash, so it is re-uploaded;
             // stale.html no longer exists locally. The re-upload fails.
-            $this->mockClient->method('readFile')->willReturn(json_encode([
+            $client->method('readFile')->willReturn(json_encode([
                 'changed.html' => 'oldhash',
                 'stale.html' => 'oldhash',
             ]));
             $this->mockCheckService->method('calculateHash')->willReturn('newhash');
-            $this->mockEventManager->method('fire')->will($this->returnArgument(1));
-            $this->mockClient->method('uploadFile')->willReturn(false);
+            $this->mockEventManager->method('fire')->willReturnArgument(1);
+            $client->method('uploadFile')->willReturn(false);
 
-            $this->mockClient->expects($this->never())->method('deleteFile');
-            $this->mockClient->expects($this->never())->method('putContent');
+            $client->expects($this->never())->method('deleteFile');
+            $client->expects($this->never())->method('putContent');
 
             $errorCount = $this->uploader->upload($tmpDir, '/remote', false, $output);
 
@@ -278,17 +291,19 @@ class SiteUploaderTest extends UnitTestCase
 
     public function testFailedUploadOfNewFileAlsoSkipsDeletions(): void
     {
+        $client = $this->createMock(SftpClient::class);
+        $this->uploader = $this->makeUploader($client);
         $tmpDir = sys_get_temp_dir() . '/staticforge_test_' . uniqid();
         mkdir($tmpDir);
         touch($tmpDir . '/new.html');
 
         try {
-            $this->mockClient->method('readFile')->willReturn(json_encode(['stale.html' => 'oldhash']));
+            $client->method('readFile')->willReturn(json_encode(['stale.html' => 'oldhash']));
             $this->mockCheckService->method('calculateHash')->willReturn('hash');
-            $this->mockEventManager->method('fire')->will($this->returnArgument(1));
-            $this->mockClient->method('uploadFile')->willReturn(false);
+            $this->mockEventManager->method('fire')->willReturnArgument(1);
+            $client->method('uploadFile')->willReturn(false);
 
-            $this->mockClient->expects($this->never())->method('deleteFile');
+            $client->expects($this->never())->method('deleteFile');
 
             $this->assertSame(1, $this->uploader->upload($tmpDir, '/remote', false, new BufferedOutput()));
         } finally {
@@ -299,19 +314,21 @@ class SiteUploaderTest extends UnitTestCase
 
     public function testDryRunNeverDeletesStaleFiles(): void
     {
+        $client = $this->createMock(SftpClient::class);
+        $this->uploader = $this->makeUploader($client);
         $tmpDir = sys_get_temp_dir() . '/staticforge_test_' . uniqid();
         mkdir($tmpDir);
         touch($tmpDir . '/file1.txt');
 
         try {
-            $this->mockClient->method('readFile')->willReturn(json_encode([
+            $client->method('readFile')->willReturn(json_encode([
                 'file1.txt' => 'hash123',
                 'stale.html' => 'oldhash',
             ]));
             $this->mockCheckService->method('calculateHash')->willReturn('hash123');
-            $this->mockEventManager->method('fire')->will($this->returnArgument(1));
+            $this->mockEventManager->method('fire')->willReturnArgument(1);
 
-            $this->mockClient->expects($this->never())->method('deleteFile');
+            $client->expects($this->never())->method('deleteFile');
 
             $this->uploader->upload($tmpDir, '/remote', true, new BufferedOutput());
         } finally {
@@ -322,6 +339,8 @@ class SiteUploaderTest extends UnitTestCase
 
     public function testUploadIgnoresManifestEntriesOutsideRemotePath(): void
     {
+        $client = $this->createMock(SftpClient::class);
+        $this->uploader = $this->makeUploader($client);
         $tmpDir = sys_get_temp_dir() . '/staticforge_test_' . uniqid();
         mkdir($tmpDir);
         touch($tmpDir . '/file1.txt');
@@ -331,7 +350,7 @@ class SiteUploaderTest extends UnitTestCase
 
             // A tampered remote manifest: only old/stale.txt is a legitimate stale file. The rest
             // would delete outside /remote, the whole tree, or files this class manages itself.
-            $this->mockClient->method('readFile')->willReturn(json_encode([
+            $client->method('readFile')->willReturn(json_encode([
                 'file1.txt' => 'hash123',
                 '../../etc/passwd' => 'x',
                 '/etc/hosts' => 'x',
@@ -344,9 +363,9 @@ class SiteUploaderTest extends UnitTestCase
                 'old/stale.txt' => 'x',
             ]));
             $this->mockCheckService->method('calculateHash')->willReturn('hash123');
-            $this->mockEventManager->method('fire')->will($this->returnArgument(1));
+            $this->mockEventManager->method('fire')->willReturnArgument(1);
 
-            $this->mockClient->expects($this->once())
+            $client->expects($this->once())
                 ->method('deleteFile')
                 ->with('/remote/old/stale.txt')
                 ->willReturn(true);
@@ -362,6 +381,8 @@ class SiteUploaderTest extends UnitTestCase
 
     public function testUploadCleansUpStaleRemoteFiles(): void
     {
+        $client = $this->createMock(SftpClient::class);
+        $this->uploader = $this->makeUploader($client);
         $tmpDir = sys_get_temp_dir() . '/staticforge_test_' . uniqid();
         mkdir($tmpDir);
         touch($tmpDir . '/file1.txt');
@@ -371,18 +392,18 @@ class SiteUploaderTest extends UnitTestCase
             $output->setVerbosity(BufferedOutput::VERBOSITY_VERBOSE);
 
             // Old manifest has a file that no longer exists locally
-            $this->mockClient->method('readFile')->willReturn(json_encode([
+            $client->method('readFile')->willReturn(json_encode([
                 'file1.txt' => 'hash123',
                 'stale-file.txt' => 'oldhash',
             ]));
             $this->mockCheckService->method('calculateHash')->willReturn('hash123');
-            $this->mockEventManager->method('fire')->will($this->returnArgument(1));
+            $this->mockEventManager->method('fire')->willReturnArgument(1);
 
             // file1.txt is unchanged, so it should not be re-uploaded
-            $this->mockClient->expects($this->never())->method('uploadFile');
+            $client->expects($this->never())->method('uploadFile');
 
             // The stale file should be deleted from remote
-            $this->mockClient->expects($this->once())
+            $client->expects($this->once())
                 ->method('deleteFile')
                 ->with('/remote/stale-file.txt')
                 ->willReturn(true);
@@ -413,7 +434,7 @@ class SiteUploaderTest extends UnitTestCase
                 'stale-file.txt' => 'oldhash',
             ]));
             $this->mockCheckService->method('calculateHash')->willReturn('hash123');
-            $this->mockEventManager->method('fire')->will($this->returnArgument(1));
+            $this->mockEventManager->method('fire')->willReturnArgument(1);
 
             $this->mockClient->method('deleteFile')->willReturn(false);
 
@@ -430,6 +451,8 @@ class SiteUploaderTest extends UnitTestCase
 
     public function testUploadDryRunDoesNotDeleteStaleFiles(): void
     {
+        $client = $this->createMock(SftpClient::class);
+        $this->uploader = $this->makeUploader($client);
         $tmpDir = sys_get_temp_dir() . '/staticforge_test_' . uniqid();
         mkdir($tmpDir);
         touch($tmpDir . '/file1.txt');
@@ -437,14 +460,14 @@ class SiteUploaderTest extends UnitTestCase
         try {
             $output = new BufferedOutput();
 
-            $this->mockClient->method('readFile')->willReturn(json_encode([
+            $client->method('readFile')->willReturn(json_encode([
                 'file1.txt' => 'hash123',
                 'stale-file.txt' => 'oldhash',
             ]));
             $this->mockCheckService->method('calculateHash')->willReturn('hash123');
-            $this->mockEventManager->method('fire')->will($this->returnArgument(1));
+            $this->mockEventManager->method('fire')->willReturnArgument(1);
 
-            $this->mockClient->expects($this->never())->method('deleteFile');
+            $client->expects($this->never())->method('deleteFile');
 
             $errorCount = $this->uploader->upload($tmpDir, '/remote', true, $output);
 
@@ -459,6 +482,8 @@ class SiteUploaderTest extends UnitTestCase
 
     public function testUploadRespectsPluginHandledFile(): void
     {
+        $client = $this->createMock(SftpClient::class);
+        $this->uploader = $this->makeUploader($client);
         $tmpDir = sys_get_temp_dir() . '/staticforge_test_' . uniqid();
         mkdir($tmpDir);
         touch($tmpDir . '/file1.txt');
@@ -466,7 +491,7 @@ class SiteUploaderTest extends UnitTestCase
         try {
             $output = new BufferedOutput();
 
-            $this->mockClient->method('readFile')->willReturn(null);
+            $client->method('readFile')->willReturn(null);
             $this->mockCheckService->method('calculateHash')->willReturn('hash123');
 
             // Plugin (e.g. S3 feature) claims it handled the upload itself
@@ -478,7 +503,7 @@ class SiteUploaderTest extends UnitTestCase
             );
 
             // Since the plugin handled it, our own client should never be asked to upload
-            $this->mockClient->expects($this->never())->method('uploadFile');
+            $client->expects($this->never())->method('uploadFile');
 
             $errorCount = $this->uploader->upload($tmpDir, '/remote', false, $output);
 
@@ -491,6 +516,8 @@ class SiteUploaderTest extends UnitTestCase
 
     public function testUploadRespectsPluginSkipUpload(): void
     {
+        $client = $this->createMock(SftpClient::class);
+        $this->uploader = $this->makeUploader($client);
         $tmpDir = sys_get_temp_dir() . '/staticforge_test_' . uniqid();
         mkdir($tmpDir);
         touch($tmpDir . '/file1.txt');
@@ -499,7 +526,7 @@ class SiteUploaderTest extends UnitTestCase
             $output = new BufferedOutput();
             $output->setVerbosity(BufferedOutput::VERBOSITY_VERBOSE);
 
-            $this->mockClient->method('readFile')->willReturn(null);
+            $client->method('readFile')->willReturn(null);
             $this->mockCheckService->method('calculateHash')->willReturn('hash123');
 
             $this->mockEventManager->method('fire')->willReturnCallback(
@@ -509,7 +536,7 @@ class SiteUploaderTest extends UnitTestCase
                 }
             );
 
-            $this->mockClient->expects($this->never())->method('uploadFile');
+            $client->expects($this->never())->method('uploadFile');
 
             $errorCount = $this->uploader->upload($tmpDir, '/remote', false, $output);
 
@@ -524,13 +551,15 @@ class SiteUploaderTest extends UnitTestCase
 
     public function testUploadWithNoFilesReportsNothingToUpload(): void
     {
+        $client = $this->createMock(SftpClient::class);
+        $this->uploader = $this->makeUploader($client);
         $tmpDir = sys_get_temp_dir() . '/staticforge_test_' . uniqid();
         mkdir($tmpDir);
 
         try {
             $output = new BufferedOutput();
 
-            $this->mockClient->expects($this->never())->method('readFile');
+            $client->expects($this->never())->method('readFile');
 
             $errorCount = $this->uploader->upload($tmpDir, '/remote', false, $output);
 
@@ -544,6 +573,8 @@ class SiteUploaderTest extends UnitTestCase
 
     public function testUploadSkipsManifestUpdateWhenErrorsOccurred(): void
     {
+        $client = $this->createMock(SftpClient::class);
+        $this->uploader = $this->makeUploader($client);
         $tmpDir = sys_get_temp_dir() . '/staticforge_test_' . uniqid();
         mkdir($tmpDir);
         touch($tmpDir . '/file1.txt');
@@ -551,15 +582,15 @@ class SiteUploaderTest extends UnitTestCase
         try {
             $output = new BufferedOutput();
 
-            $this->mockClient->method('readFile')->willReturn(null);
+            $client->method('readFile')->willReturn(null);
             $this->mockCheckService->method('calculateHash')->willReturn('hash123');
-            $this->mockEventManager->method('fire')->will($this->returnArgument(1));
+            $this->mockEventManager->method('fire')->willReturnArgument(1);
 
-            $this->mockClient->method('uploadFile')->willReturn(false);
+            $client->method('uploadFile')->willReturn(false);
 
             // Manifest must not be written when upload errors occurred,
             // so the failed file is retried on the next run.
-            $this->mockClient->expects($this->never())->method('putContent');
+            $client->expects($this->never())->method('putContent');
 
             $errorCount = $this->uploader->upload($tmpDir, '/remote', false, $output);
 
@@ -583,7 +614,7 @@ class SiteUploaderTest extends UnitTestCase
             $this->mockClient->method('readFile')->willReturn(null);
             $this->mockClient->method('fileExists')->willReturn(false);
             $this->mockCheckService->method('calculateHash')->willReturn('hash123');
-            $this->mockEventManager->method('fire')->will($this->returnArgument(1));
+            $this->mockEventManager->method('fire')->willReturnArgument(1);
             $this->mockClient->method('uploadFile')->willReturn(true);
 
             $htaccessWritten = false;
@@ -626,7 +657,7 @@ class SiteUploaderTest extends UnitTestCase
             });
             $this->mockClient->method('fileExists')->willReturn(true);
             $this->mockCheckService->method('calculateHash')->willReturn('hash123');
-            $this->mockEventManager->method('fire')->will($this->returnArgument(1));
+            $this->mockEventManager->method('fire')->willReturnArgument(1);
             $this->mockClient->method('uploadFile')->willReturn(true);
 
             $htaccessWritten = false;
@@ -654,6 +685,8 @@ class SiteUploaderTest extends UnitTestCase
 
     public function testUploadSkipsHtaccessUpdateWhenAlreadySecured(): void
     {
+        $client = $this->createMock(SftpClient::class);
+        $this->uploader = $this->makeUploader($client);
         $tmpDir = sys_get_temp_dir() . '/staticforge_test_' . uniqid();
         mkdir($tmpDir);
         touch($tmpDir . '/file1.txt');
@@ -661,20 +694,20 @@ class SiteUploaderTest extends UnitTestCase
         try {
             $output = new BufferedOutput();
 
-            $this->mockClient->method('readFile')->willReturnCallback(function (string $path) {
+            $client->method('readFile')->willReturnCallback(function (string $path) {
                 if (str_ends_with($path, '.htaccess')) {
                     return "<Files \"staticforge-manifest.json\">\n    Require all denied\n</Files>\n";
                 }
                 return null;
             });
-            $this->mockClient->method('fileExists')->willReturn(true);
+            $client->method('fileExists')->willReturn(true);
             $this->mockCheckService->method('calculateHash')->willReturn('hash123');
-            $this->mockEventManager->method('fire')->will($this->returnArgument(1));
-            $this->mockClient->method('uploadFile')->willReturn(true);
+            $this->mockEventManager->method('fire')->willReturnArgument(1);
+            $client->method('uploadFile')->willReturn(true);
 
             // putContent should only be called once, for the manifest itself,
             // not for the already-secured .htaccess
-            $this->mockClient->expects($this->once())
+            $client->expects($this->once())
                 ->method('putContent')
                 ->with($this->stringContains('staticforge-manifest.json'))
                 ->willReturn(true);
@@ -705,7 +738,7 @@ class SiteUploaderTest extends UnitTestCase
             });
             $this->mockClient->method('fileExists')->willReturn(true);
             $this->mockCheckService->method('calculateHash')->willReturn('hash123');
-            $this->mockEventManager->method('fire')->will($this->returnArgument(1));
+            $this->mockEventManager->method('fire')->willReturnArgument(1);
             $this->mockClient->method('uploadFile')->willReturn(true);
 
             $errorCount = $this->uploader->upload($tmpDir, '/remote', false, $output);

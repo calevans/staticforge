@@ -27,7 +27,7 @@ class SearchIndexFlagTest extends TestCase
         $container->setVariable('SITE_BASE_URL', 'https://example.com');
         $container->setVariable('site_config', []);
 
-        $logger = $this->createMock(Log::class);
+        $logger = $this->createStub(Log::class);
         $this->service = new SearchIndexService($logger, new OutputWriter($container, $logger), $container);
     }
 

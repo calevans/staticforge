@@ -7,19 +7,19 @@ use EICC\StaticForge\Features\CategoryIndex\Services\CategoryService;
 use EICC\StaticForge\Features\CategoryIndex\Services\ImageService;
 use EICC\Utils\Log;
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 
 class CategoryServiceTest extends UnitTestCase
 {
     private CategoryService $service;
-    private Log&MockObject $logger;
-    private ImageService&MockObject $imageService;
+    private Log&Stub $logger;
+    private ImageService&Stub $imageService;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->logger = $this->createMock(Log::class);
-        $this->imageService = $this->createMock(ImageService::class);
+        $this->logger = $this->createStub(Log::class);
+        $this->imageService = $this->createStub(ImageService::class);
         $this->service = new CategoryService($this->logger, $this->imageService, $this->container);
     }
 

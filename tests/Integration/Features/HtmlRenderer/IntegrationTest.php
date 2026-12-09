@@ -6,14 +6,16 @@ use EICC\StaticForge\Core\Application;
 use EICC\StaticForge\Tests\Integration\IntegrationTestCase;
 use org\bovigo\vfs\vfsStream;
 use org\bovigo\vfs\vfsStreamDirectory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use EICC\StaticForge\Features\HtmlRenderer\Feature;
+use PHPUnit\Framework\Attributes\BackupGlobals;
 
 /**
  * Integration test for HTML Renderer Feature
  * Tests end-to-end HTML processing through the Application
- *
- * @covers \EICC\StaticForge\Features\HtmlRenderer\Feature
- * @backupGlobals enabled
  */
+#[CoversClass(Feature::class)]
+#[BackupGlobals(true)]
 class IntegrationTest extends IntegrationTestCase
 {
     private vfsStreamDirectory $root;

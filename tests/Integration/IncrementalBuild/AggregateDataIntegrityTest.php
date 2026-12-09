@@ -124,6 +124,8 @@ HTML;
      * per process and never reset), and the safety invariant this test proves is about the
      * on-disk cache (mtime comparisons against files in OUTPUT_DIR), which persists across
      * process boundaries exactly as it would for real consecutive CLI invocations.
+     *
+     * @param array<string, bool> $options
      */
     private function runRenderCommand(array $options = []): int
     {

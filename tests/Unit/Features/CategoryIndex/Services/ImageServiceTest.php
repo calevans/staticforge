@@ -17,7 +17,7 @@ class ImageServiceTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->logger = $this->createMock(Log::class);
+        $this->logger = $this->createStub(Log::class);
         $this->service = new ImageService($this->logger);
 
         $this->outputDir = sys_get_temp_dir() . '/staticforge_imageservice_' . uniqid();
@@ -126,7 +126,12 @@ class ImageServiceTest extends UnitTestCase
 
     public function testExtractHeroImageReturnsNullWhenNoImageFound(): void
     {
-        $result = $this->service->extractHeroImage('<p>No images here at all.</p>', [], '/src/post.md', $this->container);
+        $result = $this->service->extractHeroImage(
+            '<p>No images here at all.</p>',
+            [],
+            '/src/post.md',
+            $this->container
+        );
 
         $this->assertNull($result);
     }

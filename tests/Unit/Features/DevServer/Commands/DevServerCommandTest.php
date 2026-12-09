@@ -271,6 +271,10 @@ class DevServerCommandTest extends UnitTestCase
         $result = 'handler-never-ran';
 
         try {
+            // SignalRegistry chains to any callable handler already installed, and PHPUnit 13 installs one for
+            // SIGINT that stops the whole run; a non-callable handler is not chained.
+            pcntl_signal(\SIGINT, \SIG_IGN);
+
             // Mirrors Symfony\Component\Console\Application::doRunCommand().
             $registry = new \Symfony\Component\Console\SignalRegistry\SignalRegistry();
             $registry->register(\SIGINT, function (int $signal) use ($command, &$result): void {

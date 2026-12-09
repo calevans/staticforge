@@ -269,6 +269,10 @@ MD;
         // Validate XML
         $dom = new \DOMDocument();
         $dom->validateOnParse = true;
-        $this->assertTrue($dom->loadXML($this->readFile($rssFile)), 'RSS XML should be valid');
+        $xml = $this->readFile($rssFile);
+        if ($xml === '') {
+            $this->fail('RSS file is empty');
+        }
+        $this->assertTrue($dom->loadXML($xml), 'RSS XML should be valid');
     }
 }

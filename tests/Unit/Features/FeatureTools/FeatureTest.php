@@ -15,7 +15,7 @@ class FeatureTest extends UnitTestCase
 {
     public function testRegisterCommandsAddsAllFourCommands(): void
     {
-        $featureManager = $this->createMock(FeatureManager::class);
+        $featureManager = $this->createStub(FeatureManager::class);
         $this->addToContainer(FeatureManager::class, $featureManager);
 
         $feature = (new FeatureFactory($this->container))->make(Feature::class);

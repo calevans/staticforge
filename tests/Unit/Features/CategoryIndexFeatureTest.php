@@ -46,7 +46,7 @@ class CategoryIndexFeatureTest extends UnitTestCase
         $this->eventManager = new EventManager();
 
         // Mock Application with renderSingleFile method
-        $mockApp = $this->createMock(Application::class);
+        $mockApp = $this->createStub(Application::class);
         $mockApp->method('renderSingleFile')->willReturnCallback(function ($filePath, $context) {
             // Simulate rendering by creating the output file
             $outputPath = $context['output_path'] ?? $filePath;

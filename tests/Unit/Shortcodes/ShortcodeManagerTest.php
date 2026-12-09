@@ -6,7 +6,7 @@ namespace EICC\StaticForge\Tests\Unit\Shortcodes;
 
 use EICC\StaticForge\Features\MarkdownRenderer\MarkdownProcessor;
 use EICC\StaticForge\Services\TemplateRenderer;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use EICC\StaticForge\Shortcodes\AlertShortcode;
 use EICC\StaticForge\Shortcodes\BaseShortcode;
 use EICC\StaticForge\Shortcodes\ShortcodeInterface;
@@ -18,12 +18,12 @@ use EICC\Utils\Log;
 class ShortcodeManagerTest extends UnitTestCase
 {
     private ShortcodeManager $manager;
-    private TemplateRenderer&MockObject $templateRenderer;
+    private TemplateRenderer&Stub $templateRenderer;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->templateRenderer = $this->createMock(TemplateRenderer::class);
+        $this->templateRenderer = $this->createStub(TemplateRenderer::class);
         $this->manager = new ShortcodeManager($this->container, $this->templateRenderer);
     }
 
@@ -56,7 +56,7 @@ class ShortcodeManagerTest extends UnitTestCase
     {
         $capturedAttributes = null;
 
-        $shortcode = $this->createMock(ShortcodeInterface::class);
+        $shortcode = $this->createStub(ShortcodeInterface::class);
         $shortcode->method('getName')->willReturn('box');
         $shortcode->method('handle')
             ->willReturnCallback(function (array $attributes, string $content = '') use (&$capturedAttributes) {
@@ -78,7 +78,7 @@ class ShortcodeManagerTest extends UnitTestCase
     {
         $capturedContent = null;
 
-        $shortcode = $this->createMock(ShortcodeInterface::class);
+        $shortcode = $this->createStub(ShortcodeInterface::class);
         $shortcode->method('getName')->willReturn('wrap');
         $shortcode->method('handle')
             ->willReturnCallback(function (array $attributes, string $content = '') use (&$capturedContent) {
@@ -106,7 +106,7 @@ class ShortcodeManagerTest extends UnitTestCase
 
     public function testProcessCatchesShortcodeExceptionAndReturnsErrorComment(): void
     {
-        $shortcode = $this->createMock(ShortcodeInterface::class);
+        $shortcode = $this->createStub(ShortcodeInterface::class);
         $shortcode->method('getName')->willReturn('broken');
         $shortcode->method('handle')->willThrowException(new \RuntimeException('boom'));
 
@@ -152,7 +152,7 @@ class ShortcodeManagerTest extends UnitTestCase
 
     public function testProcessWrapOutputCallbackAppliesToShortcodeErrorComment(): void
     {
-        $shortcode = $this->createMock(ShortcodeInterface::class);
+        $shortcode = $this->createStub(ShortcodeInterface::class);
         $shortcode->method('getName')->willReturn('broken');
         $shortcode->method('handle')->willThrowException(new \RuntimeException('boom'));
 
@@ -178,7 +178,7 @@ class ShortcodeManagerTest extends UnitTestCase
     public function testAlertShortcodeEscapesRawHtmlWhenMarkdownProcessorDoesNotTrustHtml(): void
     {
         $container = new Container();
-        $container->add('logger', $this->createMock(Log::class));
+        $container->add('logger', $this->createStub(Log::class));
         $container->add(MarkdownProcessor::class, new MarkdownProcessor(false));
 
         $manager = new ShortcodeManager($container, $this->templateRenderer);
@@ -199,7 +199,7 @@ class ShortcodeManagerTest extends UnitTestCase
     public function testAlertShortcodeTrustsRawHtmlWhenMarkdownProcessorAllowsIt(): void
     {
         $container = new Container();
-        $container->add('logger', $this->createMock(Log::class));
+        $container->add('logger', $this->createStub(Log::class));
         $container->add(MarkdownProcessor::class, new MarkdownProcessor(true));
 
         $manager = new ShortcodeManager($container, $this->templateRenderer);
@@ -218,7 +218,7 @@ class ShortcodeManagerTest extends UnitTestCase
 
     private function createSimpleShortcode(string $name, string $output): ShortcodeInterface
     {
-        $shortcode = $this->createMock(ShortcodeInterface::class);
+        $shortcode = $this->createStub(ShortcodeInterface::class);
         $shortcode->method('getName')->willReturn($name);
         $shortcode->method('handle')->willReturn($output);
 

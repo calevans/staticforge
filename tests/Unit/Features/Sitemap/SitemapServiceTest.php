@@ -29,7 +29,7 @@ class SitemapServiceTest extends UnitTestCase
         $this->setContainerVariable('OUTPUT_DIR', $this->tempDir);
         $this->setContainerVariable('SITE_BASE_URL', 'https://example.com');
 
-        $logger = $this->createMock(Log::class);
+        $logger = $this->createStub(Log::class);
         $this->service = new SitemapService($logger, $this->container->get(OutputWriter::class), $this->container);
     }
 

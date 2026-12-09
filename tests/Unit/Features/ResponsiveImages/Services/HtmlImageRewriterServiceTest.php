@@ -10,11 +10,11 @@ use EICC\StaticForge\Features\ResponsiveImages\Services\ImageVariantGenerator;
 use EICC\StaticForge\Features\ResponsiveImages\Services\ResponsiveImageConfig;
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
 use EICC\Utils\Log;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 
 class HtmlImageRewriterServiceTest extends UnitTestCase
 {
-    private Log&MockObject $logger;
+    private Log&Stub $logger;
     private string $sourceDir;
     private string $outputDir;
     private string $templateDir;
@@ -22,7 +22,7 @@ class HtmlImageRewriterServiceTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->logger = $this->createMock(Log::class);
+        $this->logger = $this->createStub(Log::class);
 
         $base = sys_get_temp_dir() . '/staticforge_rirs_' . uniqid();
         $this->sourceDir = $base . '/source';

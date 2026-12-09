@@ -126,8 +126,8 @@ HTML;
         $container = $this->container;
         $app = new Application($container);
 
-      // Should handle missing template gracefully by failing the build
-        $result = $app->generate();
+      // A missing template fails that file, not the whole build
+        $app->generate();
 
       // Check that file was NOT created (no fallback behavior)
         $this->assertFalse(file_exists($this->testOutputDir . '/test.html'));

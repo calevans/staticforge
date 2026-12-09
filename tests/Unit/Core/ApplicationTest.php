@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace EICC\StaticForge\Tests\Unit\Core;
 
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
@@ -11,10 +13,9 @@ use EICC\StaticForge\Core\FeatureManager;
 use EICC\StaticForge\Core\ExtensionRegistry;
 use EICC\Utils\Container;
 use EICC\Utils\Log;
+use PHPUnit\Framework\Attributes\BackupGlobals;
 
-/**
- * @backupGlobals enabled
- */
+#[BackupGlobals(true)]
 class ApplicationTest extends UnitTestCase
 {
     private Application $application;

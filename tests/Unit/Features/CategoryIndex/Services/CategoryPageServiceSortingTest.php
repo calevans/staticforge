@@ -10,13 +10,14 @@ use EICC\StaticForge\Features\CategoryIndex\Models\CategoryFile;
 use EICC\StaticForge\Core\Application;
 use EICC\Utils\Log;
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class CategoryPageServiceSortingTest extends UnitTestCase
 {
     private CategoryPageService $service;
-    private Log&MockObject $logger;
-    private CategoryService&MockObject $categoryService;
+    private Log&Stub $logger;
+    private CategoryService&Stub $categoryService;
     private string $tempDir;
 
     protected function setUp(): void
@@ -25,8 +26,8 @@ class CategoryPageServiceSortingTest extends UnitTestCase
         $this->tempDir = sys_get_temp_dir() . '/staticforge_sort_test_' . uniqid();
         mkdir($this->tempDir, 0755, true);
 
-        $this->logger = $this->createMock(Log::class);
-        $this->categoryService = $this->createMock(CategoryService::class);
+        $this->logger = $this->createStub(Log::class);
+        $this->categoryService = $this->createStub(CategoryService::class);
         $this->service = new CategoryPageService(
             $this->logger,
             $this->categoryService,
@@ -58,10 +59,10 @@ class CategoryPageServiceSortingTest extends UnitTestCase
     }
 
     /**
-     * @dataProvider sortingDataProvider
      * @param array<int, array<string, mixed>> $files
      * @param array<int, string> $expectedOrder
      */
+    #[DataProvider('sortingDataProvider')]
     public function testSorting(string $sortBy, string $sortDirection, array $files, array $expectedOrder): void
     {
         $fileName = 'test_' . $sortBy . '_' . $sortDirection . '.md';
@@ -69,8 +70,12 @@ class CategoryPageServiceSortingTest extends UnitTestCase
 
         // Setup deferred file
         $metadata = ['title' => 'Test Category'];
-        if ($sortBy) $metadata['sort_by'] = $sortBy;
-        if ($sortDirection) $metadata['sort_direction'] = $sortDirection;
+        if ($sortBy) {
+            $metadata['sort_by'] = $sortBy;
+        }
+        if ($sortDirection) {
+            $metadata['sort_direction'] = $sortDirection;
+        }
 
         $this->service->deferFile($filePath, $metadata, $this->container);
 

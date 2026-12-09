@@ -7,7 +7,6 @@ namespace EICC\StaticForge\Tests\Unit\Services;
 use EICC\StaticForge\Services\BaseRendererService;
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
 use EICC\Utils\Log;
-use PHPUnit\Framework\MockObject\MockObject;
 
 class BaseRendererServiceTest extends UnitTestCase
 {
@@ -16,8 +15,7 @@ class BaseRendererServiceTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        /** @var Log&MockObject $logger */
-        $logger = $this->createMock(Log::class);
+        $logger = $this->createStub(Log::class);
         $this->service = new class ($logger) extends BaseRendererService {
         };
     }

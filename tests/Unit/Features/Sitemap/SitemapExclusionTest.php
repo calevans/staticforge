@@ -27,7 +27,7 @@ class SitemapExclusionTest extends UnitTestCase
         $this->setContainerVariable('SITE_BASE_URL', 'https://example.com');
 
         $this->service = new SitemapService(
-            $this->createMock(Log::class),
+            $this->createStub(Log::class),
             $this->container->get(OutputWriter::class),
             $this->container
         );

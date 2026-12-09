@@ -56,7 +56,7 @@ class BaseFeatureTest extends UnitTestCase
     public function testRequireFeatures(): void
     {
         // Mock FeatureManager
-        $featureManager = $this->createMock(\EICC\StaticForge\Core\FeatureManager::class);
+        $featureManager = $this->createStub(\EICC\StaticForge\Core\FeatureManager::class);
 
         // Configure mock behavior
         $featureManager->method('isFeatureEnabled')

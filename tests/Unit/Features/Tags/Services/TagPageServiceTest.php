@@ -11,14 +11,14 @@ use EICC\StaticForge\Features\Tags\Services\TagsService;
 use EICC\StaticForge\Services\TemplateRenderer;
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
 use EICC\Utils\Log;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 
 class TagPageServiceTest extends UnitTestCase
 {
     private TagPageService $service;
-    private Log&MockObject $logger;
-    private TagsService&MockObject $tagsService;
-    private TemplateRenderer&MockObject $templateRenderer;
+    private Log&Stub $logger;
+    private TagsService&Stub $tagsService;
+    private TemplateRenderer&Stub $templateRenderer;
     private string $tempDir;
 
     protected function setUp(): void
@@ -27,9 +27,9 @@ class TagPageServiceTest extends UnitTestCase
         $this->tempDir = sys_get_temp_dir() . '/staticforge_tags_test_' . uniqid();
         mkdir($this->tempDir, 0755, true);
 
-        $this->logger = $this->createMock(Log::class);
-        $this->tagsService = $this->createMock(TagsService::class);
-        $this->templateRenderer = $this->createMock(TemplateRenderer::class);
+        $this->logger = $this->createStub(Log::class);
+        $this->tagsService = $this->createStub(TagsService::class);
+        $this->templateRenderer = $this->createStub(TemplateRenderer::class);
         $this->templateRenderer->method('render')->willReturn('<html></html>');
 
         $this->service = new TagPageService(
@@ -64,7 +64,7 @@ class TagPageServiceTest extends UnitTestCase
     }
 
     /**
-     * @param array<string, array<int, array{path: string, url: string, metadata: array<string, mixed>}>> $discoveredFiles
+     * @param array<int, array{path: string, url: string, metadata: array<string, mixed>}> $discoveredFiles
      */
     private function setDiscoveredFiles(array $discoveredFiles): void
     {

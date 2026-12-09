@@ -8,14 +8,14 @@ use EICC\StaticForge\Core\OutputWriter;
 use EICC\StaticForge\Exceptions\FileProcessingException;
 use EICC\Utils\Container;
 use EICC\Utils\Log;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 class OutputWriterTest extends TestCase
 {
     private OutputWriter $writer;
     private Container $container;
-    private Log&MockObject $logger;
+    private Log&Stub $logger;
     private string $outputDir;
 
     protected function setUp(): void
@@ -26,7 +26,7 @@ class OutputWriterTest extends TestCase
         $this->container = new Container();
         $this->container->setVariable('OUTPUT_DIR', $this->outputDir);
 
-        $this->logger = $this->createMock(Log::class);
+        $this->logger = $this->createStub(Log::class);
         $this->writer = new OutputWriter($this->container, $this->logger);
     }
 

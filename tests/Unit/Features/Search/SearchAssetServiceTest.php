@@ -7,20 +7,20 @@ namespace EICC\StaticForge\Tests\Unit\Features\Search;
 use EICC\StaticForge\Features\Search\Services\SearchAssetService;
 use EICC\Utils\Container;
 use EICC\Utils\Log;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 class SearchAssetServiceTest extends TestCase
 {
     private SearchAssetService $service;
-    private Log&MockObject $logger;
-    private Container&MockObject $container;
+    private Log&Stub $logger;
+    private Container&Stub $container;
     private string $tempDir;
 
     protected function setUp(): void
     {
-        $this->logger = $this->createMock(Log::class);
-        $this->container = $this->createMock(Container::class);
+        $this->logger = $this->createStub(Log::class);
+        $this->container = $this->createStub(Container::class);
         $this->service = new SearchAssetService($this->logger);
 
         $this->tempDir = sys_get_temp_dir() . '/staticforge_search_asset_' . uniqid();
@@ -47,11 +47,13 @@ class SearchAssetServiceTest extends TestCase
     {
         $this->container->method('getVariable')->willReturn(null);
 
-        $this->logger->expects($this->once())
+        $logger = $this->createMock(Log::class);
+        $service = new SearchAssetService($logger);
+        $logger->expects($this->once())
             ->method('log')
             ->with('ERROR', $this->stringContains('OUTPUT_DIR not set'));
 
-        $this->service->copyAssets($this->container);
+        $service->copyAssets($this->container);
     }
 
     public function testCopyAssetsCreatesDestinationDirectoryAndCopiesFiles(): void
@@ -83,11 +85,13 @@ class SearchAssetServiceTest extends TestCase
                 ['site_config', []],
             ]);
 
-        $this->logger->expects($this->once())
+        $logger = $this->createMock(Log::class);
+        $service = new SearchAssetService($logger);
+        $logger->expects($this->once())
             ->method('log')
             ->with('ERROR', $this->stringContains('Failed to create directory'));
 
-        @$this->service->copyAssets($this->container);
+        @$service->copyAssets($this->container);
     }
 
     public function testCopyAssetsUsesMiniSearchEngineByDefault(): void

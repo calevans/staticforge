@@ -9,17 +9,18 @@ use EICC\StaticForge\Features\ResponsiveImages\Services\ResponsiveImageConfig;
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
 use EICC\Utils\Log;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 
 class ImageVariantGeneratorTest extends UnitTestCase
 {
-    private Log&MockObject $logger;
+    private Log&Stub $logger;
     private string $workDir;
     private string $outputBaseDir;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->logger = $this->createMock(Log::class);
+        $this->logger = $this->createStub(Log::class);
 
         $this->workDir = sys_get_temp_dir() . '/staticforge_rivg_' . uniqid();
         mkdir($this->workDir, 0755, true);
@@ -68,6 +69,14 @@ class ImageVariantGeneratorTest extends UnitTestCase
             outputDir: 'assets/images/responsive',
             minSourceWidth: $minSourceWidth,
         );
+    }
+
+    private function withMockLogger(): Log&MockObject
+    {
+        $logger = $this->createMock(Log::class);
+        $this->logger = $logger;
+
+        return $logger;
     }
 
     public function testGeneratesOneVariantPerWidthAndFormat(): void
@@ -145,7 +154,7 @@ class ImageVariantGeneratorTest extends UnitTestCase
         $sourcePath = $this->workDir . '/corrupt.jpg';
         file_put_contents($sourcePath, 'this is not a real image');
 
-        $this->logger->expects($this->atLeastOnce())
+        $this->withMockLogger()->expects($this->atLeastOnce())
             ->method('log')
             ->with('WARNING', $this->stringContains('failed to read image dimensions'));
 
@@ -161,7 +170,7 @@ class ImageVariantGeneratorTest extends UnitTestCase
     {
         $sourcePath = $this->workDir . '/does-not-exist.jpg';
 
-        $this->logger->expects($this->once())
+        $this->withMockLogger()->expects($this->once())
             ->method('log')
             ->with('WARNING', $this->stringContains('source unreadable'));
 

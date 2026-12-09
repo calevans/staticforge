@@ -9,14 +9,14 @@ use EICC\StaticForge\Core\OutputWriter;
 use EICC\StaticForge\Features\Search\Services\SearchIndexService;
 use EICC\Utils\Container;
 use EICC\Utils\Log;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 class SearchIndexServiceTest extends TestCase
 {
     private SearchIndexService $service;
-    private Container&MockObject $container;
-    private Log&MockObject $logger;
+    private Container&Stub $container;
+    private Log&Stub $logger;
     private string $tempDir;
 
     protected function setUp(): void
@@ -24,8 +24,8 @@ class SearchIndexServiceTest extends TestCase
         $this->tempDir = sys_get_temp_dir() . '/staticforge_search_test_' . uniqid();
         mkdir($this->tempDir);
 
-        $this->logger = $this->createMock(Log::class);
-        $this->container = $this->createMock(Container::class);
+        $this->logger = $this->createStub(Log::class);
+        $this->container = $this->createStub(Container::class);
 
         // OutputWriter needs its own real container (just for OUTPUT_DIR),
         // separate from the mocked $this->container passed into the
@@ -420,11 +420,16 @@ class SearchIndexServiceTest extends TestCase
     {
         $this->container->method('getVariable')->willReturn(null);
 
-        $this->logger->expects($this->once())
+        $logger = $this->createMock(Log::class);
+        $logger->expects($this->once())
             ->method('log')
             ->with('ERROR', $this->stringContains('OUTPUT_DIR not set'));
 
-        $this->service->buildIndex();
+        $realContainer = new Container();
+        $realContainer->setVariable('OUTPUT_DIR', $this->tempDir);
+        $service = new SearchIndexService($logger, new OutputWriter($realContainer, $logger), $this->container);
+
+        $service->buildIndex();
     }
 
     public function testCollectPageThrowsWhenSiteBaseUrlNotSet(): void

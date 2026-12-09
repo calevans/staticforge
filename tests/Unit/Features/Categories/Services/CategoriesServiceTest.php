@@ -7,19 +7,17 @@ namespace EICC\StaticForge\Tests\Unit\Features\Categories\Services;
 use EICC\StaticForge\Features\Categories\Services\CategoriesService;
 use EICC\Utils\Container;
 use EICC\Utils\Log;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 class CategoriesServiceTest extends TestCase
 {
     private CategoriesService $service;
-    private Log&MockObject $logger;
-    private Container&MockObject $container;
+    private Log&Stub $logger;
 
     protected function setUp(): void
     {
-        $this->logger = $this->createMock(Log::class);
-        $this->container = $this->createMock(Container::class);
+        $this->logger = $this->createStub(Log::class);
         $this->service = new CategoriesService($this->logger);
     }
 
@@ -102,24 +100,28 @@ class CategoriesServiceTest extends TestCase
             ]
         ];
 
-        $this->container->method('getVariable')
+        $containerMock = $this->createMock(Container::class);
+
+        $containerMock->expects($this->atLeastOnce())
+            ->method('getVariable')
             ->with('discovered_files')
             ->willReturn($discoveredFiles);
 
-        $this->container->method('hasVariable')
+        $containerMock->expects($this->atLeastOnce())
+            ->method('hasVariable')
             ->with('category_templates')
             ->willReturn(false);
 
         // Expect updateVariable to be called for files
-        $this->container->expects($this->once())
+        $containerMock->expects($this->once())
             ->method('updateVariable')
             ->with('discovered_files', $this->anything());
 
         // Expect setVariable to be called for templates (since hasVariable is false)
-        $this->container->expects($this->once())
+        $containerMock->expects($this->once())
             ->method('setVariable')
             ->with('category_templates', $this->anything());
 
-        $this->service->processCategoryTemplates($this->container);
+        $this->service->processCategoryTemplates($containerMock);
     }
 }

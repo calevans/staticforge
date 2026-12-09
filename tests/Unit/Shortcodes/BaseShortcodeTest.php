@@ -8,6 +8,7 @@ use EICC\StaticForge\Features\MarkdownRenderer\MarkdownProcessor;
 use EICC\StaticForge\Services\TemplateRenderer;
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 
 class BaseShortcodeTest extends UnitTestCase
 {
@@ -24,8 +25,8 @@ class BaseShortcodeTest extends UnitTestCase
     public function testRenderThrowsWhenContainerNotInitialized(): void
     {
         $shortcode = $this->createConcreteShortcode();
-        /** @var TemplateRenderer&MockObject $renderer */
-        $renderer = $this->createMock(TemplateRenderer::class);
+        /** @var TemplateRenderer&Stub $renderer */
+        $renderer = $this->createStub(TemplateRenderer::class);
         $shortcode->setTemplateRenderer($renderer);
 
         $this->expectException(\RuntimeException::class);

@@ -10,10 +10,9 @@ use EICC\Utils\Container;
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
 use org\bovigo\vfs\vfsStream;
 use org\bovigo\vfs\vfsStreamDirectory;
+use PHPUnit\Framework\Attributes\CoversClass;
 
-/**
- * @covers \EICC\StaticForge\Features\HtmlRenderer\Feature
- */
+#[CoversClass(Feature::class)]
 class FeatureTest extends UnitTestCase
 {
     private Feature $feature;

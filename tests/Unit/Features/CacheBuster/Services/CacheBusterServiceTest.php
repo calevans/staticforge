@@ -12,7 +12,7 @@ class CacheBusterServiceTest extends TestCase
 {
     public function testGenerateBuildId(): void
     {
-        $logger = $this->createMock(Log::class);
+        $logger = $this->createStub(Log::class);
         $service = new CacheBusterService($logger);
 
         $buildId = $service->generateBuildId();

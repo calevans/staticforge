@@ -14,7 +14,7 @@ class TableOfContentsServiceTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $logger = $this->createMock(Log::class);
+        $logger = $this->createStub(Log::class);
         $this->service = new TableOfContentsService($logger);
     }
 

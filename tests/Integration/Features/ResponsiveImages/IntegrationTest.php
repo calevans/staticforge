@@ -6,6 +6,8 @@ namespace EICC\StaticForge\Tests\Integration\Features\ResponsiveImages;
 
 use EICC\StaticForge\Core\Application;
 use EICC\StaticForge\Tests\Integration\IntegrationTestCase;
+use PHPUnit\Framework\Attributes\CoversClass;
+use EICC\StaticForge\Features\ResponsiveImages\Feature;
 
 /**
  * Integration test for the ResponsiveImages Feature.
@@ -13,9 +15,8 @@ use EICC\StaticForge\Tests\Integration\IntegrationTestCase;
  * Uses real temp directories (not vfsStream) for SOURCE_DIR/OUTPUT_DIR/
  * TEMPLATE_DIR because Imagick requires real filesystem paths for its
  * constructor and writeImage() calls.
- *
- * @covers \EICC\StaticForge\Features\ResponsiveImages\Feature
  */
+#[CoversClass(Feature::class)]
 class IntegrationTest extends IntegrationTestCase
 {
     private string $baseDir;

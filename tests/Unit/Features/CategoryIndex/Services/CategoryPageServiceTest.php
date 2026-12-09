@@ -11,12 +11,13 @@ use EICC\StaticForge\Core\Application;
 use EICC\Utils\Log;
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 
 class CategoryPageServiceTest extends UnitTestCase
 {
     private CategoryPageService $service;
-    private Log&MockObject $logger;
-    private CategoryService&MockObject $categoryService;
+    private Log&Stub $logger;
+    private CategoryService $categoryService;
     private string $tempDir;
 
     protected function setUp(): void
@@ -25,17 +26,30 @@ class CategoryPageServiceTest extends UnitTestCase
         $this->tempDir = sys_get_temp_dir() . '/staticforge_gen_test_' . uniqid();
         mkdir($this->tempDir, 0755, true);
 
-        $this->logger = $this->createMock(Log::class);
-        $this->categoryService = $this->createMock(CategoryService::class);
-        $this->service = new CategoryPageService(
-            $this->logger,
-            $this->categoryService,
-            new PaginationService(),
-            10
-        );
+        $this->logger = $this->createStub(Log::class);
+        $this->categoryService = $this->createStub(CategoryService::class);
+        $this->service = $this->buildService($this->categoryService);
 
         $this->setContainerVariable('OUTPUT_DIR', $this->tempDir);
         $this->setContainerVariable('features', []);
+    }
+
+    private function buildService(CategoryService $categoryService): CategoryPageService
+    {
+        return new CategoryPageService(
+            $this->logger,
+            $categoryService,
+            new PaginationService(),
+            10
+        );
+    }
+
+    private function useMockCategoryService(): CategoryService&MockObject
+    {
+        $categoryService = $this->createMock(CategoryService::class);
+        $this->service = $this->buildService($categoryService);
+
+        return $categoryService;
     }
 
     protected function tearDown(): void
@@ -99,6 +113,8 @@ class CategoryPageServiceTest extends UnitTestCase
     }
     public function testProcessDeferredFiles(): void
     {
+        $categoryService = $this->useMockCategoryService();
+
         // Setup deferred file
         $this->service->deferFile(
             '/path/to/tech.md',
@@ -111,7 +127,8 @@ class CategoryPageServiceTest extends UnitTestCase
         $file = new CategoryFile('Post 1', '/url', '2023-01-01');
         $category->addFile($file);
 
-        $this->categoryService->method('getCategory')
+        $categoryService->expects($this->atLeastOnce())
+            ->method('getCategory')
             ->with('tech')
             ->willReturn($category);
 
@@ -137,6 +154,8 @@ class CategoryPageServiceTest extends UnitTestCase
 
     public function testSortingByTitleAsc(): void
     {
+        $categoryService = $this->useMockCategoryService();
+
         // Setup deferred file
         $this->service->deferFile(
             '/path/to/tech.md',
@@ -151,7 +170,8 @@ class CategoryPageServiceTest extends UnitTestCase
         $category->addFile($file1);
         $category->addFile($file2);
 
-        $this->categoryService->method('getCategory')
+        $categoryService->expects($this->atLeastOnce())
+            ->method('getCategory')
             ->with('tech')
             ->willReturn($category);
 
@@ -174,6 +194,8 @@ class CategoryPageServiceTest extends UnitTestCase
 
     public function testSortingByDateDesc(): void
     {
+        $categoryService = $this->useMockCategoryService();
+
         // Setup deferred file
         $this->service->deferFile(
             '/path/to/news.md',
@@ -188,7 +210,8 @@ class CategoryPageServiceTest extends UnitTestCase
         $category->addFile($file1);
         $category->addFile($file2);
 
-        $this->categoryService->method('getCategory')
+        $categoryService->expects($this->atLeastOnce())
+            ->method('getCategory')
             ->with('news')
             ->willReturn($category);
 
@@ -211,6 +234,8 @@ class CategoryPageServiceTest extends UnitTestCase
 
     public function testSortingByDirectionRandom(): void
     {
+        $categoryService = $this->useMockCategoryService();
+
         // Setup deferred file
         $this->service->deferFile(
             '/path/to/random.md',
@@ -225,7 +250,8 @@ class CategoryPageServiceTest extends UnitTestCase
         $category->addFile($file1);
         $category->addFile($file2);
 
-        $this->categoryService->method('getCategory')
+        $categoryService->expects($this->atLeastOnce())
+            ->method('getCategory')
             ->with('random')
             ->willReturn($category);
 
@@ -250,6 +276,8 @@ class CategoryPageServiceTest extends UnitTestCase
 
     public function testSortingIgnoredIfMenuExists(): void
     {
+        $categoryService = $this->useMockCategoryService();
+
         // Setup deferred file with sort instruction
         $this->service->deferFile(
             '/path/to/menu_cat.md',
@@ -265,7 +293,8 @@ class CategoryPageServiceTest extends UnitTestCase
         $category->addFile($file1);
         $category->addFile($file2);
 
-        $this->categoryService->method('getCategory')
+        $categoryService->expects($this->atLeastOnce())
+            ->method('getCategory')
             ->with('menu_cat')
             ->willReturn($category);
 
@@ -290,6 +319,8 @@ class CategoryPageServiceTest extends UnitTestCase
 
     public function testSinglePageCategoryRendersExactlyOnce(): void
     {
+        $categoryService = $this->useMockCategoryService();
+
         $this->service->deferFile(
             '/path/to/tech.md',
             ['title' => 'Tech'],
@@ -301,7 +332,8 @@ class CategoryPageServiceTest extends UnitTestCase
             $category->addFile(new CategoryFile("Post {$i}", "/url{$i}", '2023-01-0' . $i));
         }
 
-        $this->categoryService->method('getCategory')
+        $categoryService->expects($this->atLeastOnce())
+            ->method('getCategory')
             ->with('tech')
             ->willReturn($category);
 
@@ -331,6 +363,8 @@ class CategoryPageServiceTest extends UnitTestCase
 
     public function testMultiPageCategoryRendersOncePerPage(): void
     {
+        $categoryService = $this->useMockCategoryService();
+
         $this->service->deferFile(
             '/path/to/tech.md',
             ['title' => 'Tech', 'sort_by' => 'title', 'sort_direction' => 'asc'],
@@ -344,7 +378,8 @@ class CategoryPageServiceTest extends UnitTestCase
             $category->addFile(new CategoryFile($title, "/url{$i}", '2023-01-01'));
         }
 
-        $this->categoryService->method('getCategory')
+        $categoryService->expects($this->atLeastOnce())
+            ->method('getCategory')
             ->with('tech')
             ->willReturn($category);
 

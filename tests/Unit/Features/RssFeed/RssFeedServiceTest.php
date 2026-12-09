@@ -20,8 +20,8 @@ class RssFeedServiceTest extends UnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $logger = $this->createMock(Log::class);
-        $this->eventManager = $this->createMock(EventManager::class);
+        $logger = $this->createStub(Log::class);
+        $this->eventManager = $this->createStub(EventManager::class);
         $this->service = new RssFeedService(
             $logger,
             $this->eventManager,
@@ -171,9 +171,9 @@ class RssFeedServiceTest extends UnitTestCase
         $outputDir = sys_get_temp_dir() . '/staticforge_rss_unit_' . uniqid();
         mkdir($outputDir, 0755, true);
 
-        $logger = $this->createMock(Log::class);
-        $eventManager = $this->createMock(EventManager::class);
-        $container = $this->createMock(\EICC\Utils\Container::class);
+        $logger = $this->createStub(Log::class);
+        $eventManager = $this->createStub(EventManager::class);
+        $container = $this->createStub(\EICC\Utils\Container::class);
         $callCount = 0;
         $container->method('getVariable')->willReturnCallback(function (string $key) use (&$callCount, $outputDir) {
             if ($key !== 'OUTPUT_DIR') {
@@ -206,8 +206,8 @@ class RssFeedServiceTest extends UnitTestCase
         $outputDir = sys_get_temp_dir() . '/staticforge_rss_unit_' . uniqid();
         mkdir($outputDir, 0755, true);
 
-        $logger = $this->createMock(Log::class);
-        $eventManager = $this->createMock(EventManager::class);
+        $logger = $this->createStub(Log::class);
+        $eventManager = $this->createStub(EventManager::class);
         $container = new \EICC\Utils\Container();
         $container->setVariable('OUTPUT_DIR', $outputDir);
         $service = new RssFeedService($logger, $eventManager, new OutputWriter($container, $logger), $container);
@@ -308,8 +308,8 @@ class RssFeedServiceTest extends UnitTestCase
         $outputDir = sys_get_temp_dir() . '/staticforge_rss_unit_' . uniqid();
         mkdir($outputDir, 0755, true);
 
-        $logger = $this->createMock(Log::class);
-        $eventManager = $this->createMock(EventManager::class);
+        $logger = $this->createStub(Log::class);
+        $eventManager = $this->createStub(EventManager::class);
         $eventManager->method('fire')->willReturnArgument(1);
         $container = new \EICC\Utils\Container();
         $container->setVariable('OUTPUT_DIR', $outputDir);
@@ -346,8 +346,8 @@ class RssFeedServiceTest extends UnitTestCase
         $outputDir = sys_get_temp_dir() . '/staticforge_rss_unit_' . uniqid();
         mkdir($outputDir, 0755, true);
 
-        $logger = $this->createMock(Log::class);
-        $eventManager = $this->createMock(EventManager::class);
+        $logger = $this->createStub(Log::class);
+        $eventManager = $this->createStub(EventManager::class);
         $eventManager->method('fire')->willReturnArgument(1);
         $container = new \EICC\Utils\Container();
         $container->setVariable('OUTPUT_DIR', $outputDir);

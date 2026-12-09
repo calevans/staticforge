@@ -7,22 +7,18 @@ namespace EICC\StaticForge\Tests\Unit\Services\Upload;
 use EICC\StaticForge\Services\Upload\SftpClient;
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
 use EICC\Utils\Log;
-use PHPUnit\Framework\MockObject\MockObject;
 use phpseclib3\Net\SFTP;
 use ReflectionMethod;
 
 class SftpClientTest extends UnitTestCase
 {
     private SftpClient $client;
-    /** @var Log&MockObject */
-    private Log $mockLogger;
     private string $knownHostsPath;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->mockLogger = $this->createMock(Log::class);
-        $this->client = new SftpClient($this->mockLogger);
+        $this->client = new SftpClient($this->createStub(Log::class));
         $this->knownHostsPath = sys_get_temp_dir() . '/staticforge_sftp_client_test_known_hosts_' . uniqid();
     }
 
@@ -58,11 +54,13 @@ class SftpClientTest extends UnitTestCase
 
     public function testVerifyHostKeyFailsWhenHandshakeFails(): void
     {
+        $logger = $this->createMock(Log::class);
+        $this->client = new SftpClient($logger);
         $sftp = $this->createMock(SFTP::class);
         $sftp->method('getServerPublicHostKey')->willReturn(false);
         $sftp->expects($this->never())->method('disconnect');
 
-        $this->mockLogger->expects($this->once())
+        $logger->expects($this->once())
             ->method('log')
             ->with('ERROR', $this->stringContains('handshake failed'));
 
@@ -71,11 +69,13 @@ class SftpClientTest extends UnitTestCase
 
     public function testVerifyHostKeyTrustsAndRecordsOnFirstConnection(): void
     {
+        $logger = $this->createMock(Log::class);
+        $this->client = new SftpClient($logger);
         $sftp = $this->createMock(SFTP::class);
         $sftp->method('getServerPublicHostKey')->willReturn('ssh-ed25519 AAAA');
         $sftp->expects($this->never())->method('disconnect');
 
-        $this->mockLogger->expects($this->once())
+        $logger->expects($this->once())
             ->method('log')
             ->with('INFO', $this->stringContains('First connection'));
 
@@ -87,26 +87,30 @@ class SftpClientTest extends UnitTestCase
 
     public function testVerifyHostKeySucceedsSilentlyWhenStoredKeyMatches(): void
     {
+        $logger = $this->createMock(Log::class);
+        $this->client = new SftpClient($logger);
         file_put_contents($this->knownHostsPath, "example.com:22 ssh-ed25519 AAAA\n");
 
         $sftp = $this->createMock(SFTP::class);
         $sftp->method('getServerPublicHostKey')->willReturn('ssh-ed25519 AAAA');
         $sftp->expects($this->never())->method('disconnect');
 
-        $this->mockLogger->expects($this->never())->method('log');
+        $logger->expects($this->never())->method('log');
 
         $this->assertTrue($this->invokeVerifyHostKey($sftp, $this->baseConfig()));
     }
 
     public function testVerifyHostKeyFailsClosedWhenStoredKeyMismatches(): void
     {
+        $logger = $this->createMock(Log::class);
+        $this->client = new SftpClient($logger);
         file_put_contents($this->knownHostsPath, "example.com:22 ssh-ed25519 OLDKEY\n");
 
         $sftp = $this->createMock(SFTP::class);
         $sftp->method('getServerPublicHostKey')->willReturn('ssh-ed25519 NEWKEY');
         $sftp->expects($this->once())->method('disconnect');
 
-        $this->mockLogger->expects($this->once())
+        $logger->expects($this->once())
             ->method('log')
             ->with('ERROR', $this->stringContains('possible MITM'));
 
@@ -131,11 +135,13 @@ class SftpClientTest extends UnitTestCase
 
     public function testVerifyHostKeyRejectsMismatchedConfiguredOverride(): void
     {
+        $logger = $this->createMock(Log::class);
+        $this->client = new SftpClient($logger);
         $sftp = $this->createMock(SFTP::class);
         $sftp->method('getServerPublicHostKey')->willReturn('ssh-ed25519 ACTUAL');
         $sftp->expects($this->once())->method('disconnect');
 
-        $this->mockLogger->expects($this->once())
+        $logger->expects($this->once())
             ->method('log')
             ->with('ERROR', $this->stringContains('SFTP_HOST_KEY'));
 

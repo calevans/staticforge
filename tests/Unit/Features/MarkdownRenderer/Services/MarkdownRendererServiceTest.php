@@ -13,39 +13,16 @@ use EICC\StaticForge\Services\TemplateRenderer;
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
 use EICC\Utils\Container;
 use EICC\Utils\Log;
-use PHPUnit\Framework\MockObject\MockObject;
 
 class MarkdownRendererServiceTest extends UnitTestCase
 {
-    private MarkdownRendererService $service;
-    private MarkdownProcessor&MockObject $markdownProcessor;
-    private ContentExtractor&MockObject $contentExtractor;
-    private TemplateRenderer&MockObject $templateRenderer;
-    private EventManager&MockObject $eventManager;
-
     protected function setUp(): void
     {
         parent::setUp();
 
         // Create a fresh container to avoid conflicts with bootstrapped services
         $this->container = new Container();
-        $this->container->add('logger', $this->createMock(Log::class));
-
-        $this->markdownProcessor = $this->createMock(MarkdownProcessor::class);
-        $this->contentExtractor = $this->createMock(ContentExtractor::class);
-        $this->templateRenderer = $this->createMock(TemplateRenderer::class);
-        $this->eventManager = $this->createMock(EventManager::class);
-
-        $this->container->add(EventManager::class, $this->eventManager);
-
-        $this->service = new MarkdownRendererService(
-            $this->container->get('logger'),
-            $this->markdownProcessor,
-            $this->contentExtractor,
-            $this->templateRenderer,
-            $this->eventManager,
-            $this->container
-        );
+        $this->container->add('logger', $this->createStub(Log::class));
     }
 
     public function testProcessMarkdownFile(): void
@@ -56,20 +33,36 @@ class MarkdownRendererServiceTest extends UnitTestCase
         $renderedContent = '<html><h1>Hello</h1></html>';
         $expectedContent = "<html>\n    <h1>\n        Hello\n    </h1>\n</html>";
 
+        $markdownProcessor = $this->createMock(MarkdownProcessor::class);
+        $contentExtractor = $this->createMock(ContentExtractor::class);
+        $templateRenderer = $this->createMock(TemplateRenderer::class);
+        $eventManager = $this->createMock(EventManager::class);
+
+        $this->container->add(EventManager::class, $eventManager);
+
+        $service = new MarkdownRendererService(
+            $this->container->get('logger'),
+            $markdownProcessor,
+            $contentExtractor,
+            $templateRenderer,
+            $eventManager,
+            $this->container
+        );
+
         // Mock ContentExtractor
-        $this->contentExtractor->expects($this->once())
+        $contentExtractor->expects($this->once())
             ->method('extractMarkdownContent')
             ->with($content)
             ->willReturn($content);
 
         // Mock MarkdownProcessor
-        $this->markdownProcessor->expects($this->once())
+        $markdownProcessor->expects($this->once())
             ->method('convert')
             ->with($content)
             ->willReturn($htmlContent);
 
         // Mock EventManager: mutate the sub-event's metadata as a real listener would
-        $this->eventManager->expects($this->once())
+        $eventManager->expects($this->once())
             ->method('fire')
             ->with('MARKDOWN_CONVERTED', $this->isInstanceOf(RenderEvent::class))
             ->willReturnCallback(function (string $name, RenderEvent $event) {
@@ -78,7 +71,7 @@ class MarkdownRendererServiceTest extends UnitTestCase
             });
 
         // Mock TemplateRenderer
-        $this->templateRenderer->expects($this->once())
+        $templateRenderer->expects($this->once())
             ->method('render')
             ->willReturn($renderedContent);
 
@@ -94,7 +87,7 @@ class MarkdownRendererServiceTest extends UnitTestCase
             extra: ['file_content' => $content],
         );
 
-        $this->service->processMarkdownFile($event);
+        $service->processMarkdownFile($event);
 
         $this->assertSame($expectedContent, $event->renderedContent);
         $this->assertSame('/tmp/output/test.html', $event->outputPath);

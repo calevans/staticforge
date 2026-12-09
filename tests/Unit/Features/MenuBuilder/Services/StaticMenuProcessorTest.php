@@ -8,19 +8,19 @@ use EICC\StaticForge\Features\MenuBuilder\Services\MenuHtmlGenerator;
 use EICC\StaticForge\Features\MenuBuilder\Services\StaticMenuProcessor;
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
 use EICC\Utils\Log;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 
 class StaticMenuProcessorTest extends UnitTestCase
 {
     private StaticMenuProcessor $processor;
     private MenuHtmlGenerator $htmlGenerator;
-    private Log&MockObject $logger;
+    private Log&Stub $logger;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->htmlGenerator = new MenuHtmlGenerator();
-        $this->logger = $this->createMock(Log::class);
+        $this->logger = $this->createStub(Log::class);
         $this->processor = new StaticMenuProcessor($this->htmlGenerator, $this->logger);
     }
 
@@ -65,11 +65,13 @@ class StaticMenuProcessorTest extends UnitTestCase
             ],
         ]);
 
-        $this->logger->expects($this->once())
+        $logger = $this->createMock(Log::class);
+        $logger->expects($this->once())
             ->method('log')
             ->with('WARNING', $this->stringContains("Menu 'top'"));
+        $processor = new StaticMenuProcessor($this->htmlGenerator, $logger);
 
-        $this->processor->processStaticMenus($this->container);
+        $processor->processStaticMenus($this->container);
 
         $this->assertFalse($this->container->hasVariable('menu_top'));
     }

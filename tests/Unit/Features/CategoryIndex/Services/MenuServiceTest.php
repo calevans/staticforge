@@ -13,7 +13,7 @@ class MenuServiceTest extends UnitTestCase
 {
     public function testCategoryMenuUsesTrailingSlashUrl(): void
     {
-        $logger = $this->createMock(Log::class);
+        $logger = $this->createStub(Log::class);
         $service = new MenuService($logger);
 
         $category = new Category('tech', ['title' => 'Tech', 'menu' => '1.2']);

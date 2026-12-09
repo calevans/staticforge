@@ -17,6 +17,9 @@ class SearchDedupeConfigTest extends UnitTestCase
 {
     private const EXPRESSION = "dedupePages: {{ (search.dedupe_pages ?? true) ? 'true' : 'false' }}";
 
+    /**
+     * @param array<string, bool> $search
+     */
     private function render(array $search): string
     {
         $twig = new Environment(new ArrayLoader(['snippet' => self::EXPRESSION]));

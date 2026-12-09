@@ -8,6 +8,7 @@ use EICC\StaticForge\Features\SiteBuilder\Commands\RenderSiteCommand;
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
 use ReflectionMethod;
 use Symfony\Component\Console\Output\BufferedOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 
 /**
  * Unit tests for RenderSiteCommand business-logic helper methods.
@@ -18,9 +19,8 @@ use Symfony\Component\Console\Output\BufferedOutput;
  * exercise the private filesystem helpers directly so failure paths
  * (missing OUTPUT_DIR, non-existent directories) are covered without the
  * overhead of a full site generation run.
- *
- * @covers \EICC\StaticForge\Features\SiteBuilder\Commands\RenderSiteCommand
  */
+#[CoversClass(RenderSiteCommand::class)]
 class RenderSiteCommandTest extends UnitTestCase
 {
     private RenderSiteCommand $command;

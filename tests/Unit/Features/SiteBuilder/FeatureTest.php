@@ -11,10 +11,9 @@ use EICC\StaticForge\Features\SiteBuilder\Commands\RenderSiteCommand;
 use EICC\StaticForge\Features\SiteBuilder\Feature;
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
 use Symfony\Component\Console\Application;
+use PHPUnit\Framework\Attributes\CoversClass;
 
-/**
- * @covers \EICC\StaticForge\Features\SiteBuilder\Feature
- */
+#[CoversClass(Feature::class)]
 class FeatureTest extends UnitTestCase
 {
     private Feature $feature;

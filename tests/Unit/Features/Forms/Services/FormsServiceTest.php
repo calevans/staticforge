@@ -10,6 +10,7 @@ use EICC\StaticForge\Features\Forms\Services\FormsService;
 use EICC\Utils\Container;
 use EICC\Utils\Log;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
 use Twig\Loader\LoaderInterface;
@@ -17,21 +18,40 @@ use Twig\Loader\LoaderInterface;
 class FormsServiceTest extends TestCase
 {
     private FormsService $service;
-    private Log&MockObject $logger;
-    private Container&MockObject $container;
-    private Environment&MockObject $twig;
-    private LoaderInterface&MockObject $twigLoader;
+    private Log&Stub $logger;
+    private Container&Stub $container;
+    private Environment&Stub $twig;
+    private LoaderInterface&Stub $twigLoader;
 
     protected function setUp(): void
     {
-        $this->logger = $this->createMock(Log::class);
-        $this->container = $this->createMock(Container::class);
-        $this->twig = $this->createMock(Environment::class);
-        $this->twigLoader = $this->createMock(LoaderInterface::class);
+        $this->logger = $this->createStub(Log::class);
+        $this->container = $this->createStub(Container::class);
+        $this->twig = $this->createStub(Environment::class);
+        $this->twigLoader = $this->createStub(LoaderInterface::class);
 
         $this->twig->method('getLoader')->willReturn($this->twigLoader);
 
         $this->service = new FormsService($this->logger, $this->twig, $this->container);
+    }
+
+    private function withMockTwig(): Environment&MockObject
+    {
+        $twig = $this->createMock(Environment::class);
+        $twig->method('getLoader')->willReturn($this->twigLoader);
+        $this->twig = $twig;
+        $this->service = new FormsService($this->logger, $this->twig, $this->container);
+
+        return $twig;
+    }
+
+    private function withMockLogger(): Log&MockObject
+    {
+        $logger = $this->createMock(Log::class);
+        $this->logger = $logger;
+        $this->service = new FormsService($this->logger, $this->twig, $this->container);
+
+        return $logger;
     }
 
     private function makeEvent(string $filePath = '', string $fileContent = ''): RenderEvent
@@ -53,7 +73,7 @@ class FormsServiceTest extends TestCase
             'fields' => []
         ];
 
-        $this->twig->expects($this->once())
+        $this->withMockTwig()->expects($this->once())
             ->method('render')
             ->with('staticforce/_form.html.twig', $this->callback(function ($context) {
                 return $context['endpoint'] === 'https://api.example.com/submit?FORMID=123';
@@ -74,7 +94,7 @@ class FormsServiceTest extends TestCase
 
         $this->twigLoader->method('exists')->willReturn(true);
 
-        $this->twig->expects($this->once())
+        $this->withMockTwig()->expects($this->once())
             ->method('render')
             ->with('default/custom_form.html.twig', $this->anything())
             ->willReturn('<form>Custom</form>');
@@ -93,9 +113,11 @@ class FormsServiceTest extends TestCase
 
         $this->twigLoader->method('exists')->willReturn(false);
 
-        $this->logger->expects($this->once())->method('log')->with('WARNING', $this->stringContains('not found'));
+        $this->withMockLogger()->expects($this->once())
+            ->method('log')
+            ->with('WARNING', $this->stringContains('not found'));
 
-        $this->twig->expects($this->once())
+        $this->withMockTwig()->expects($this->once())
             ->method('render')
             ->with('staticforce/_form.html.twig', $this->anything())
             ->willReturn('<form>Default</form>');
@@ -163,7 +185,9 @@ class FormsServiceTest extends TestCase
 
         $this->container->method('getVariable')->willReturn([]);
 
-        $this->logger->expects($this->once())->method('log')->with('WARNING', $this->stringContains('not found'));
+        $this->withMockLogger()->expects($this->once())
+            ->method('log')
+            ->with('WARNING', $this->stringContains('not found'));
 
         $this->service->processForms($event);
 
@@ -231,11 +255,11 @@ class FormsServiceTest extends TestCase
             'form_id' => '123',
         ];
 
-        $this->logger->expects($this->once())
+        $this->withMockLogger()->expects($this->once())
             ->method('log')
             ->with('WARNING', $this->stringContains('provider_url'));
 
-        $this->twig->expects($this->once())
+        $this->withMockTwig()->expects($this->once())
             ->method('render')
             ->with('staticforce/_form.html.twig', $this->callback(function ($context) {
                 return $context['endpoint'] === '';
@@ -253,11 +277,11 @@ class FormsServiceTest extends TestCase
             'challenge_url' => 'javascript:alert(1)',
         ];
 
-        $this->logger->expects($this->once())
+        $this->withMockLogger()->expects($this->once())
             ->method('log')
             ->with('WARNING', $this->stringContains('challenge_url'));
 
-        $this->twig->expects($this->once())
+        $this->withMockTwig()->expects($this->once())
             ->method('render')
             ->with('staticforce/_form.html.twig', $this->callback(function ($context) {
                 return $context['challenge_url'] === null;
@@ -275,7 +299,7 @@ class FormsServiceTest extends TestCase
             'challenge_url' => 'https://altcha.example.com/challenge',
         ];
 
-        $this->twig->expects($this->once())
+        $this->withMockTwig()->expects($this->once())
             ->method('render')
             ->with('staticforce/_form.html.twig', $this->callback(function ($context) {
                 return $context['challenge_url'] === 'https://altcha.example.com/challenge';
@@ -292,7 +316,7 @@ class FormsServiceTest extends TestCase
             'form_id' => '123',
         ];
 
-        $this->twig->expects($this->once())
+        $this->withMockTwig()->expects($this->once())
             ->method('render')
             ->with('staticforce/_form.html.twig', $this->callback(function ($context) {
                 return $context['endpoint'] === 'https://api.example.com/submit?existing=1&FORMID=123';

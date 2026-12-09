@@ -411,24 +411,25 @@ class DevServerWatchIntegrationTest extends TestCase
 
     private function stopServer(): void
     {
-        if ($this->process === null) {
+        $process = $this->process;
+        if ($process === null) {
             return;
         }
 
         $pid = $this->pid();
         if ($this->isRunning()) {
-            proc_terminate($this->process, SIGTERM);
+            proc_terminate($process, SIGTERM);
             $this->waitForExit(5);
         }
         if ($this->isRunning()) {
             @exec('pkill -KILL -P ' . $pid);
-            proc_terminate($this->process, SIGKILL);
+            proc_terminate($process, SIGKILL);
             $this->waitForExit(3);
         }
         foreach ($this->pipes as $pipe) {
             fclose($pipe);
         }
-        proc_close($this->process);
+        proc_close($process);
         $this->process = null;
         $this->pipes = [];
         $old = sys_get_temp_dir() . '/staticforge-devserver-router-' . $pid . '.php';

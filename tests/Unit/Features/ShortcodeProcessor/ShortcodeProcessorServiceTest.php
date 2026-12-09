@@ -9,20 +9,21 @@ use EICC\StaticForge\Features\ShortcodeProcessor\Services\ShortcodeProcessorServ
 use EICC\StaticForge\Shortcodes\ShortcodeManager;
 use EICC\StaticForge\Tests\Unit\UnitTestCase;
 use EICC\Utils\Log;
-use PHPUnit\Framework\MockObject\MockObject;
 use ReflectionMethod;
 
 class ShortcodeProcessorServiceTest extends UnitTestCase
 {
     private ShortcodeProcessorService $service;
-    private ShortcodeManager&MockObject $shortcodeManager;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $logger = $this->createMock(Log::class);
-        $this->shortcodeManager = $this->createMock(ShortcodeManager::class);
-        $this->service = new ShortcodeProcessorService($logger, $this->shortcodeManager, $this->container);
+        $this->service = $this->makeService($this->createStub(ShortcodeManager::class));
+    }
+
+    private function makeService(ShortcodeManager $manager): ShortcodeProcessorService
+    {
+        return new ShortcodeProcessorService($this->createStub(Log::class), $manager, $this->container);
     }
 
     private function makeEvent(string $filePath, string $fileContent = ''): RenderEvent
@@ -38,10 +39,11 @@ class ShortcodeProcessorServiceTest extends UnitTestCase
 
     public function testRegisterReferenceShortcodes(): void
     {
-        $this->shortcodeManager->expects($this->exactly(3))
+        $manager = $this->createMock(ShortcodeManager::class);
+        $manager->expects($this->exactly(3))
             ->method('register');
 
-        $this->service->registerReferenceShortcodes();
+        $this->makeService($manager)->registerReferenceShortcodes();
     }
 
     public function testProcessShortcodesIgnoresNonMdFiles(): void
@@ -57,12 +59,13 @@ class ShortcodeProcessorServiceTest extends UnitTestCase
     {
         $event = $this->makeEvent('test.md', 'content with [shortcode]');
 
-        $this->shortcodeManager->expects($this->once())
+        $manager = $this->createMock(ShortcodeManager::class);
+        $manager->expects($this->once())
             ->method('process')
             ->with('content with [shortcode]')
             ->willReturn('processed content');
 
-        $this->service->processShortcodes($event);
+        $this->makeService($manager)->processShortcodes($event);
 
         $this->assertEquals('processed content', $event->extra['file_content']);
     }

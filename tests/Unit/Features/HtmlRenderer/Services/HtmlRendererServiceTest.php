@@ -10,23 +10,23 @@ use EICC\StaticForge\Services\TemplateRenderer;
 use EICC\Utils\Container;
 use EICC\Utils\Log;
 use org\bovigo\vfs\vfsStream;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
 class HtmlRendererServiceTest extends TestCase
 {
     private HtmlRendererService $service;
-    private Log&MockObject $logger;
-    private TemplateRenderer&MockObject $templateRenderer;
-    private Container&MockObject $container;
+    private Log&Stub $logger;
+    private TemplateRenderer&Stub $templateRenderer;
+    private Container&Stub $container;
     private string $sourceDir;
     private string $outputDir;
 
     protected function setUp(): void
     {
-        $this->logger = $this->createMock(Log::class);
-        $this->templateRenderer = $this->createMock(TemplateRenderer::class);
-        $this->container = $this->createMock(Container::class);
+        $this->logger = $this->createStub(Log::class);
+        $this->templateRenderer = $this->createStub(TemplateRenderer::class);
+        $this->container = $this->createStub(Container::class);
 
         $this->service = new HtmlRendererService($this->logger, $this->templateRenderer, $this->container);
 
@@ -108,7 +108,11 @@ class HtmlRendererServiceTest extends TestCase
                 ['OUTPUT_DIR', $this->outputDir]
             ]);
 
-        $this->templateRenderer->expects($this->once())
+        $templateRenderer = $this->createMock(TemplateRenderer::class);
+        $this->templateRenderer = $templateRenderer;
+        $this->service = new HtmlRendererService($this->logger, $this->templateRenderer, $this->container);
+
+        $templateRenderer->expects($this->once())
             ->method('render')
             ->willReturn('<html><body><h1>Test</h1></body></html>');
 
