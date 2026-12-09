@@ -10,7 +10,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 class WeatherShortcode extends BaseShortcode
 {
-    private const CACHE_PREFIX = 'staticforge_weather_';
+    private const CACHE_DIR_PREFIX = 'staticforge-weather-';
     private const DEFAULT_TIMEOUT = 5;
 
     private ?HttpClientInterface $httpClient = null;
@@ -175,7 +175,11 @@ class WeatherShortcode extends BaseShortcode
      */
     private function getFromCache(string $key, int $ttl = 86400)
     {
-        $file = sys_get_temp_dir() . '/' . self::CACHE_PREFIX . md5($key) . '.json';
+        $dir = $this->cacheDir();
+        if ($dir === null) {
+            return null;
+        }
+        $file = $dir . '/' . md5($key) . '.json';
         if (file_exists($file)) {
             if (time() - filemtime($file) < $ttl) {
                 $content = file_get_contents($file);
@@ -196,11 +200,42 @@ class WeatherShortcode extends BaseShortcode
      */
     private function saveToCache(string $key, $data): void
     {
-        $file = sys_get_temp_dir() . '/' . self::CACHE_PREFIX . md5($key) . '.json';
+        $dir = $this->cacheDir();
         $payload = json_encode($data);
-        if ($payload !== false) {
-            file_put_contents($file, $payload);
+        if ($dir !== null && $payload !== false) {
+            file_put_contents($dir . '/' . md5($key) . '.json', $payload);
         }
+    }
+
+    /**
+     * A private per-user directory, so other local users can neither plant cache entries
+     * nor symlink a cache file name onto something we would then overwrite or delete.
+     * Returns null (no caching) when the directory cannot be trusted.
+     */
+    private function cacheDir(): ?string
+    {
+        $base = $this->container?->getVariable('TMP_DIR');
+        if (!is_string($base) || $base === '') {
+            $base = sys_get_temp_dir();
+        }
+        // Without posix the directory's owner can't be verified, so don't cache at all.
+        if (!function_exists('posix_geteuid')) {
+            return null;
+        }
+        $uid = posix_geteuid();
+        $dir = rtrim($base, '/') . '/' . self::CACHE_DIR_PREFIX . $uid;
+
+        if (!is_dir($dir) && !@mkdir($dir, 0700) && !is_dir($dir)) {
+            return null;
+        }
+        if (is_link($dir)) {
+            return null;
+        }
+        if (fileowner($dir) !== $uid || (fileperms($dir) & 0077) !== 0) {
+            return null;
+        }
+
+        return $dir;
     }
 
     /**
