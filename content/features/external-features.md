@@ -30,7 +30,7 @@ Adds full podcasting support to StaticForge. It extends the RSS Feed feature to 
 Adds support for popups on your site.<br /><br />
 ### **[S3 Media Offload](https://github.com/calevans/StaticForgeS3)**
 (`calevans/staticforge-s3`)<br />
-Move media files (images, audio, video) to an AWS S3 bucket. (or compatible service) It updates your content to point to the CDN/S3 URLs, keeping your repository small and your site fast.<br /><br />
+Keeps the media you choose, such as `mp3` and `mp4` files, in an AWS S3 bucket (or an S3-compatible service) instead of in your repository and on your web server. Pages, feeds and frontmatter keep their normal local paths in your content, and every build renders them as S3 or CDN URLs. Adds `media:upload`, `media:download`, `media:status` and `media:prune` commands, records what it uploaded in a `s3-media.json` file you commit, and offloads automatically during `site:upload`. Works with the Podcast Feature when a site uses it, and does not need it.<br /><br />
 ### **[Site Downloader](https://github.com/calevans/staticforge-sitedownloader)**
 (`calevans/staticforge-sitedownloader`)<br />
 Adds a `site:download` command that crawls an existing live website and converts its pages into Markdown content files, downloading linked assets and rewriting internal links along the way — useful for migrating an existing site into StaticForge.<br /><br />
