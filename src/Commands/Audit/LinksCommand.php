@@ -8,6 +8,7 @@ use EICC\StaticForge\Services\UrlSafetyValidator;
 use EICC\Utils\Container;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Helper\ProgressBar;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -47,7 +48,13 @@ class LinksCommand extends Command
             ->addOption('internal', 'i', InputOption::VALUE_NONE, 'Check internal links only')
             ->addOption('external', 'e', InputOption::VALUE_NONE, 'Check external links only')
             ->addOption('concurrency', 'c', InputOption::VALUE_OPTIONAL, 'Number of concurrent external requests', '10')
-            ->addOption('url', 'u', InputOption::VALUE_OPTIONAL, 'Override the Base URL for checks (e.g. http://localhost:8000)', null)
+            ->addOption(
+                'url',
+                'u',
+                InputOption::VALUE_OPTIONAL,
+                'Override the Base URL for checks (e.g. http://localhost:8000)',
+                null
+            )
             ->addOption(
                 'insecure',
                 null,
@@ -81,7 +88,9 @@ class LinksCommand extends Command
         } else {
             if ($this->isDevServerRunning()) {
                 $this->transportUrl = 'http://localhost:8000';
-                $this->io->note("Detected Dev Server at {$this->transportUrl}. Redirecting internal link checks to local server.");
+                $this->io->note(
+                    "Detected Dev Server at {$this->transportUrl}. Redirecting internal link checks to local server."
+                );
             } else {
                 $this->transportUrl = $this->targetBaseUrl;
                 $this->io->note("Checking links against configured base URL: {$this->targetBaseUrl}");
@@ -117,7 +126,6 @@ class LinksCommand extends Command
         $htmlFiles = $this->findHtmlFiles($this->outputDir);
         $this->io->info(sprintf("Found %d HTML files to scan in %s", count($htmlFiles), $this->outputDir));
 
-        $totalLinks = 0;
         $externalUrls = [];
         $internalChecks = [];
 
@@ -141,11 +149,15 @@ class LinksCommand extends Command
             $links = $crawler->filter('a')->extract(['href']);
 
             foreach ($links as $href) {
-                if (empty($href) || str_starts_with($href, '#') || str_starts_with($href, 'mailto:') || str_starts_with($href, 'tel:')) {
+                if (
+                    !is_string($href)
+                    || empty($href)
+                    || str_starts_with($href, '#')
+                    || str_starts_with($href, 'mailto:')
+                    || str_starts_with($href, 'tel:')
+                ) {
                     continue;
                 }
-
-                $totalLinks++;
 
                 if ($this->isExternal($href)) {
                     if ($checkExternal) {
@@ -253,7 +265,7 @@ class LinksCommand extends Command
     }
 
     /**
-     * @param array<int, array{file: string, href: string}> $checks
+     * @param array<int, array{file: string, href: string, base: string|null}> $checks
      * @return array<int, array{source: string, link: string, reason: string}>
      */
     private function validateInternalLinks(array $checks): array
@@ -271,10 +283,9 @@ class LinksCommand extends Command
         foreach ($checks as $item) {
             $sourceFile = $item['file'];
             $href = $item['href'];
-            $baseParams = $item['base'] ?? null;
+            $baseParams = $item['base'];
 
             // Resolve full URL (Target)
-            $targetUrl = '';
             $relativePath = str_replace($this->outputDir, '', $sourceFile);
 
             // Use base tag if present
@@ -331,7 +342,7 @@ class LinksCommand extends Command
                     $statusCode = $response->getStatusCode();
                     if ($statusCode >= 400) {
                         $reqUrl = $this->findUrlByResponse($responses, $response);
-                        $originalUrl = $transportMap[$reqUrl] ?? $reqUrl;
+                        $originalUrl = $reqUrl === null ? null : ($transportMap[$reqUrl] ?? $reqUrl);
                         if ($originalUrl && isset($urlMap[$originalUrl])) {
                             foreach ($urlMap[$originalUrl] as $context) {
                                 $errors[] = [
@@ -346,7 +357,7 @@ class LinksCommand extends Command
                 }
             } catch (\Exception $e) {
                  $reqUrl = $this->findUrlByResponse($responses, $response);
-                 $originalUrl = $transportMap[$reqUrl] ?? $reqUrl;
+                 $originalUrl = $reqUrl === null ? null : ($transportMap[$reqUrl] ?? $reqUrl);
                 if ($originalUrl && isset($urlMap[$originalUrl])) {
                     foreach ($urlMap[$originalUrl] as $context) {
                         $errors[] = [
@@ -375,7 +386,7 @@ class LinksCommand extends Command
         $errors = [];
         $this->httpClient = HttpClient::create($this->buildHttpClientOptions(true));
 
-        $responses = [];
+        $safeUrls = [];
         foreach ($urls as $url) {
             try {
                 UrlSafetyValidator::assertSafe($url);
@@ -383,12 +394,36 @@ class LinksCommand extends Command
                 $this->addError($errors, $url, $e->getMessage(), $urlMap);
                 continue;
             }
-            $responses[$url] = $this->httpClient->request('GET', $url);
+            $safeUrls[] = $url;
         }
 
-        $progressBar = $this->io->createProgressBar(count($urls));
+        $progressBar = $this->io->createProgressBar(count($safeUrls));
         $progressBar->start();
 
+        foreach (array_chunk($safeUrls, max(1, $concurrency)) as $batch) {
+            $responses = [];
+            foreach ($batch as $url) {
+                $responses[$url] = $this->httpClient->request('GET', $url);
+            }
+            $this->streamExternalResponses($responses, $urlMap, $errors, $progressBar);
+        }
+
+        $progressBar->finish();
+        $this->io->newLine();
+        return $errors;
+    }
+
+    /**
+     * @param array<string, ResponseInterface> $responses url => response
+     * @param array<string, array<string>> $urlMap url => [source_files]
+     * @param array<int, array{source: string, link: string, reason: string}> $errors
+     */
+    private function streamExternalResponses(
+        array $responses,
+        array $urlMap,
+        array &$errors,
+        ProgressBar $progressBar
+    ): void {
         foreach ($this->httpClient->stream($responses) as $response => $chunk) {
             try {
                 if ($chunk->isTimeout()) {
@@ -397,6 +432,8 @@ class LinksCommand extends Command
                         $this->addError($errors, $u, 'Timeout', $urlMap);
                     }
                     $response->cancel();
+                    $progressBar->advance();
+                    continue;
                 }
                 if ($chunk->isFirst()) {
                     $statusCode = $response->getStatusCode();
@@ -405,24 +442,19 @@ class LinksCommand extends Command
                         if ($u) {
                             $this->addError($errors, $u, "HTTP {$statusCode}", $urlMap);
                         }
-                        $response->cancel();
                     }
-                }
-                if ($chunk->isLast()) {
+                    // Only the status matters, so no response body is ever downloaded.
+                    $response->cancel();
                     $progressBar->advance();
                 }
             } catch (\Exception $e) {
-                 $u = $this->findUrlByResponse($responses, $response);
+                $u = $this->findUrlByResponse($responses, $response);
                 if ($u) {
                     $this->addError($errors, $u, "Connection Error: " . $e->getMessage(), $urlMap);
                 }
-                 $progressBar->advance();
+                $progressBar->advance();
             }
         }
-
-        $progressBar->finish();
-        $this->io->newLine();
-        return $errors;
     }
 
     /**
@@ -463,6 +495,8 @@ class LinksCommand extends Command
         return [
             'headers' => ['User-Agent' => 'StaticForge-LinkChecker/1.0'],
             'timeout' => 5,
+            // timeout is per-read idle time; this caps a host that trickles bytes and stalls its batch.
+            'max_duration' => 10,
             'verify_peer' => !$this->insecure,
             'verify_host' => !$this->insecure,
             'max_redirects' => $external ? 3 : 5,
