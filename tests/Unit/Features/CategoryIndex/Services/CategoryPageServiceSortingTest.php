@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace EICC\StaticForge\Tests\Unit\Features\CategoryIndex\Services;
 
 use EICC\StaticForge\Features\CategoryIndex\Services\CategoryPageService;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace EICC\StaticForge\Tests\Unit\Features\HtmlRenderer;
 
 use EICC\StaticForge\Core\Events\RenderEvent;
