@@ -29,8 +29,12 @@ class RssFeedService
      */
     private array $categoryFiles = [];
 
-    public function __construct(Log $logger, EventManager $eventManager, OutputWriter $outputWriter, Container $container)
-    {
+    public function __construct(
+        Log $logger,
+        EventManager $eventManager,
+        OutputWriter $outputWriter,
+        Container $container
+    ) {
         $this->logger = $logger;
         $this->eventManager = $eventManager;
         $this->outputWriter = $outputWriter;

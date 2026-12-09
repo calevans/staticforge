@@ -118,7 +118,10 @@ class FileDiscovery
                     $fileTime = strtotime((string)$metadata['date']);
 
                     if ($fileTime !== false && $fileTime > time()) {
-                        $this->logger->log('INFO', "Skipping future dated file: {$filePath} (Date: {$metadata['date']})");
+                        $this->logger->log(
+                            'INFO',
+                            "Skipping future dated file: {$filePath} (Date: {$metadata['date']})"
+                        );
                         continue;
                     }
                 }

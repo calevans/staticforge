@@ -113,7 +113,10 @@ EOT;
             // Just print to screen
             $output->writeln($content);
             $this->io->newLine();
-            $this->io->text('<info>Tip:</info> Use <comment>--write</comment> to save this content to <comment>htaccess.txt</comment>');
+            $this->io->text(
+                '<info>Tip:</info> Use <comment>--write</comment> to save this content to '
+                . '<comment>htaccess.txt</comment>'
+            );
             return Command::SUCCESS;
         }
     }

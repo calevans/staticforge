@@ -123,27 +123,27 @@ class UploadSiteCommand extends Command
             $output->writeln('<info>Re-rendering site for production...</info>');
 
             // Create temporary directory
-                $baseTmpDir = $this->container->getVariable('TMP_DIR') ?? sys_get_temp_dir();
-                $tempDir = $baseTmpDir . '/staticforge_build_' . uniqid();
+            $baseTmpDir = $this->container->getVariable('TMP_DIR') ?? sys_get_temp_dir();
+            $tempDir = $baseTmpDir . '/staticforge_build_' . uniqid();
 
-                if (!mkdir($tempDir, 0755, true)) {
-                    throw new \RuntimeException("Failed to create temporary directory: {$tempDir}");
-                }
+            if (!mkdir($tempDir, 0755, true)) {
+                throw new \RuntimeException("Failed to create temporary directory: {$tempDir}");
+            }
 
-                $output->writeln("<comment>Building to temporary directory: {$tempDir}</comment>");
+            $output->writeln("<comment>Building to temporary directory: {$tempDir}</comment>");
 
-                // Update container with override values
-                $this->container->updateVariable('OUTPUT_DIR', $tempDir);
-                $this->container->updateVariable('SITE_BASE_URL', $urlOverride);
+            // Update container with override values
+            $this->container->updateVariable('OUTPUT_DIR', $tempDir);
+            $this->container->updateVariable('SITE_BASE_URL', $urlOverride);
 
-                // Run the render process
-                $app = new Application($this->container);
-                if (!$app->generate()) {
-                    throw new \RuntimeException('Site generation failed');
-                }
+            // Run the render process
+            $app = new Application($this->container);
+            if (!$app->generate()) {
+                throw new \RuntimeException('Site generation failed');
+            }
 
-                // Update config to point to the temp directory for upload
-                $config['input_dir'] = $tempDir;
+            // Update config to point to the temp directory for upload
+            $config['input_dir'] = $tempDir;
 
             if ($isTest) {
                 $output->writeln('<info>Running in TEST mode (Dry Run)</info>');

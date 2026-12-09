@@ -22,14 +22,19 @@ final class ClientScript
   var sfdevHost = document.createElement('div');
   var sfdevRoot = sfdevHost.attachShadow({ mode: 'open' });
   var sfdevStyle = document.createElement('style');
-  sfdevStyle.textContent = '[hidden]{display:none}div{font:14px/1.4 sans-serif;color:#fff;position:fixed;z-index:2147483647}'
+  sfdevStyle.textContent = '[hidden]{display:none}'
+    + 'div{font:14px/1.4 sans-serif;color:#fff;position:fixed;z-index:2147483647}'
     + '.s{right:12px;bottom:12px;background:#333;padding:6px 10px;border-radius:4px}'
-    + '.b{left:0;right:0;top:0;background:#b00020;padding:10px 14px}pre{margin:6px 0 0;white-space:pre-wrap}button{margin-left:12px}';
+    + '.b{left:0;right:0;top:0;background:#b00020;padding:10px 14px}'
+    + 'pre{margin:6px 0 0;white-space:pre-wrap}button{margin-left:12px}';
   var sfdevStatus = document.createElement('div');
-  sfdevStatus.className = 's'; sfdevStatus.setAttribute('role', 'status'); sfdevStatus.setAttribute('aria-live', 'polite'); sfdevStatus.hidden = true;
+  sfdevStatus.className = 's'; sfdevStatus.setAttribute('role', 'status');
+  sfdevStatus.setAttribute('aria-live', 'polite'); sfdevStatus.hidden = true;
   var sfdevBanner = document.createElement('div');
   sfdevBanner.className = 'b'; sfdevBanner.setAttribute('role', 'alert'); sfdevBanner.hidden = true;
-  var sfdevMsg = document.createElement('span'), sfdevErr = document.createElement('pre'), sfdevBtn = document.createElement('button');
+  var sfdevMsg = document.createElement('span');
+  var sfdevErr = document.createElement('pre');
+  var sfdevBtn = document.createElement('button');
   sfdevBtn.type = 'button'; sfdevBtn.textContent = 'Dismiss';
   sfdevBtn.addEventListener('click', function () { sfdevDismissed = sfdevErr.textContent; sfdevBanner.hidden = true; });
   sfdevBanner.append(sfdevMsg, sfdevBtn, sfdevErr);

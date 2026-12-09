@@ -248,7 +248,11 @@ class SftpClient implements SftpClientInterface
         try {
             return $this->getSftp()->file_exists($remotePath);
         } catch (\Exception $e) {
-            $this->logger->log('ERROR', 'Failed to check file existence', ['path' => $remotePath, 'error' => $e->getMessage()]);
+            $this->logger->log(
+                'ERROR',
+                'Failed to check file existence',
+                ['path' => $remotePath, 'error' => $e->getMessage()]
+            );
             return false;
         }
     }
@@ -296,7 +300,11 @@ class SftpClient implements SftpClientInterface
         try {
             return $this->getSftp()->put($remotePath, $content);
         } catch (\Exception $e) {
-            $this->logger->log('ERROR', 'Failed to write content', ['path' => $remotePath, 'error' => $e->getMessage()]);
+            $this->logger->log(
+                'ERROR',
+                'Failed to write content',
+                ['path' => $remotePath, 'error' => $e->getMessage()]
+            );
             return false;
         }
     }

@@ -158,7 +158,13 @@ class LiveCommand extends Command
      */
     /**
      * @param array<int, mixed> $curlOptions
-     * @return array{success: bool, code: int, headers: array<string, string|array<int, string>>, body: string, error: string}
+     * @return array{
+     *     success: bool,
+     *     code: int,
+     *     headers: array<string, string|array<int, string>>,
+     *     body: string,
+     *     error: string
+     * }
      */
     protected function performRequest(string $url, array $curlOptions = []): array
     {
@@ -280,7 +286,11 @@ class LiveCommand extends Command
                 }
 
                 if (!$client) {
-                     $issues[] = ['type' => 'error', 'scope' => 'Connectivity', 'message' => "Could not connect to {$host}: $errstr"];
+                     $issues[] = [
+                         'type' => 'error',
+                         'scope' => 'Connectivity',
+                         'message' => "Could not connect to {$host}: $errstr",
+                     ];
                      return $issues;
                 }
 
@@ -301,9 +311,17 @@ class LiveCommand extends Command
                 if ($daysUntilExpiry < 0) {
                      $issues[] = ['type' => 'error', 'scope' => 'SSL', 'message' => "SSL Certificate has expired!"];
                 } elseif ($daysUntilExpiry < 14) {
-                     $issues[] = ['type' => 'warning', 'scope' => 'SSL', 'message' => "SSL Certificate expires soon ({$daysUntilExpiry} days)."];
+                     $issues[] = [
+                         'type' => 'warning',
+                         'scope' => 'SSL',
+                         'message' => "SSL Certificate expires soon ({$daysUntilExpiry} days).",
+                     ];
                 } elseif ($verified) {
-                     $issues[] = ['type' => 'success', 'scope' => 'SSL', 'message' => "SSL Certificate is valid for {$daysUntilExpiry} days."];
+                     $issues[] = [
+                         'type' => 'success',
+                         'scope' => 'SSL',
+                         'message' => "SSL Certificate is valid for {$daysUntilExpiry} days.",
+                     ];
                 } else {
                      $issues[] = [
                         'type' => 'warning',
@@ -315,7 +333,11 @@ class LiveCommand extends Command
                  $issues[] = ['type' => 'warning', 'scope' => 'SSL', 'message' => "Site is not using HTTPS."];
             }
         } catch (\Exception $e) {
-             $issues[] = ['type' => 'error', 'scope' => 'Connectivity', 'message' => "Connection failed: " . $e->getMessage()];
+             $issues[] = [
+                 'type' => 'error',
+                 'scope' => 'Connectivity',
+                 'message' => "Connection failed: " . $e->getMessage(),
+             ];
         }
 
         return $issues;
@@ -370,10 +392,18 @@ class LiveCommand extends Command
         // 1. HSTS
         if (!isset($headers['strict-transport-security'])) {
             if (str_starts_with($url, 'https')) {
-                $issues[] = ['type' => 'warning', 'scope' => 'Security', 'message' => "Missing 'Strict-Transport-Security' header."];
+                $issues[] = [
+                    'type' => 'warning',
+                    'scope' => 'Security',
+                    'message' => "Missing 'Strict-Transport-Security' header.",
+                ];
             }
         } else {
-            $issues[] = ['type' => 'success', 'scope' => 'Security', 'message' => "'Strict-Transport-Security' header found."];
+            $issues[] = [
+                'type' => 'success',
+                'scope' => 'Security',
+                'message' => "'Strict-Transport-Security' header found.",
+            ];
         }
 
         // 2. X-Content-Type-Options
@@ -384,9 +414,17 @@ class LiveCommand extends Command
         }
 
         if (!$val || !str_contains(strtolower($val), 'nosniff')) {
-            $issues[] = ['type' => 'warning', 'scope' => 'Security', 'message' => "Missing or invalid 'X-Content-Type-Options' header (should be 'nosniff')."];
+            $issues[] = [
+                'type' => 'warning',
+                'scope' => 'Security',
+                'message' => "Missing or invalid 'X-Content-Type-Options' header (should be 'nosniff').",
+            ];
         } else {
-            $issues[] = ['type' => 'success', 'scope' => 'Security', 'message' => "'X-Content-Type-Options: nosniff' header found."];
+            $issues[] = [
+                'type' => 'success',
+                'scope' => 'Security',
+                'message' => "'X-Content-Type-Options: nosniff' header found.",
+            ];
         }
 
         // 3. X-Frame-Options
@@ -415,7 +453,11 @@ class LiveCommand extends Command
         ]);
 
         if (!$result['success']) {
-            $issues[] = ['type' => 'warning', 'scope' => 'Performance', 'message' => "Performance check failed: " . $result['error']];
+            $issues[] = [
+                'type' => 'warning',
+                'scope' => 'Performance',
+                'message' => "Performance check failed: " . $result['error'],
+            ];
             return $issues;
         }
 
@@ -428,12 +470,20 @@ class LiveCommand extends Command
         }
 
         if ($encoding && preg_match('/(gzip|deflate|br)/i', $encoding, $matches)) {
-            $issues[] = ['type' => 'success', 'scope' => 'Performance', 'message' => "Content-Encoding enabled ({$matches[1]})."];
+            $issues[] = [
+                'type' => 'success',
+                'scope' => 'Performance',
+                'message' => "Content-Encoding enabled ({$matches[1]}).",
+            ];
         } else {
             // Some servers don't return Content-Encoding for HEAD requests if the body is empty,
             // but for a main page URL there is usually valid content.
             // Let's degrade to warning.
-            $issues[] = ['type' => 'warning', 'scope' => 'Performance', 'message' => "Content-Encoding missing or not detected (gzip/brotli)."];
+            $issues[] = [
+                'type' => 'warning',
+                'scope' => 'Performance',
+                'message' => "Content-Encoding missing or not detected (gzip/brotli).",
+            ];
         }
 
         // Cache-Control
@@ -451,7 +501,11 @@ class LiveCommand extends Command
             }
             $issues[] = ['type' => 'success', 'scope' => 'Performance', 'message' => "Cache validator found ($found)."];
         } else {
-            $issues[] = ['type' => 'warning', 'scope' => 'Performance', 'message' => "Missing Cache Validator (ETag or Last-Modified)."];
+            $issues[] = [
+                'type' => 'warning',
+                'scope' => 'Performance',
+                'message' => "Missing Cache Validator (ETag or Last-Modified).",
+            ];
         }
 
         return $issues;
@@ -468,7 +522,11 @@ class LiveCommand extends Command
         // 1. Robots.txt
         $resRobots = $this->performRequest($url . 'robots.txt', [CURLOPT_NOBODY => true]);
         if ($resRobots['code'] !== 200) {
-             $issues[] = ['type' => 'warning', 'scope' => 'Integrity', 'message' => "robots.txt not found (Status: {$resRobots['code']})."];
+             $issues[] = [
+                 'type' => 'warning',
+                 'scope' => 'Integrity',
+                 'message' => "robots.txt not found (Status: {$resRobots['code']}).",
+             ];
         } else {
              $issues[] = ['type' => 'success', 'scope' => 'Integrity', 'message' => "robots.txt found."];
         }
@@ -476,7 +534,11 @@ class LiveCommand extends Command
         // 2. Sitemap.xml - Need body check or just content-type? Logic before was Content-Type
         $resSitemap = $this->performRequest($url . 'sitemap.xml', [CURLOPT_NOBODY => true]);
         if ($resSitemap['code'] !== 200) {
-             $issues[] = ['type' => 'warning', 'scope' => 'Integrity', 'message' => "sitemap.xml not found (Status: {$resSitemap['code']})."];
+             $issues[] = [
+                 'type' => 'warning',
+                 'scope' => 'Integrity',
+                 'message' => "sitemap.xml not found (Status: {$resSitemap['code']}).",
+             ];
         } else {
             // Check content type
             $type = $resSitemap['headers']['content-type'] ?? '';
@@ -485,9 +547,17 @@ class LiveCommand extends Command
             }
 
             if (!str_contains($type, 'xml')) {
-                 $issues[] = ['type' => 'warning', 'scope' => 'Integrity', 'message' => "sitemap.xml has incorrect Content-Type: {$type}"];
+                 $issues[] = [
+                     'type' => 'warning',
+                     'scope' => 'Integrity',
+                     'message' => "sitemap.xml has incorrect Content-Type: {$type}",
+                 ];
             } else {
-                 $issues[] = ['type' => 'success', 'scope' => 'Integrity', 'message' => "sitemap.xml found and appears valid."];
+                 $issues[] = [
+                     'type' => 'success',
+                     'scope' => 'Integrity',
+                     'message' => "sitemap.xml found and appears valid.",
+                 ];
             }
         }
 

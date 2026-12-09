@@ -52,7 +52,9 @@ class MenuHtmlGenerator
             $html .= '    <ul class="' . $submenuClass . '">' . "\n";
 
             foreach ($menuItems as $key => $item) {
-                if ($key === 0) continue; // Skip title
+                if ($key === 0) {
+                    continue; // Skip title
+                }
                 // Render children as simple links
                 $itemClass = $menuNumber > 0 ? "menu-{$menuNumber}-{$key}" : "";
                 $liClass = $itemClass ? ' class="' . $itemClass . '"' : '';
@@ -132,6 +134,4 @@ class MenuHtmlGenerator
 
         return $html;
     }
-
-
 }

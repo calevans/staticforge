@@ -50,7 +50,8 @@ class MenuScanner
 
     private function extractTitleFromFile(string $filePath): string
     {
-        $content = file_get_contents($filePath);
+        // An unreadable file falls back to its name below; the PHP warning would only add noise to the build.
+        $content = @file_get_contents($filePath);
         if ($content === false) {
             return ucfirst(pathinfo($filePath, PATHINFO_FILENAME));
         }

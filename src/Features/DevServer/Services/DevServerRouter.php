@@ -231,14 +231,31 @@ final class DevServerRouter
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>404 - Page Not Found | Static Forge</title>
     <style>
-        body { font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-align: center; padding: 50px 20px; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
-        .container { max-width: 600px; background: rgba(255, 255, 255, 0.1); border-radius: 15px; padding: 40px; box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37); border: 1px solid rgba(255, 255, 255, 0.18); }
+        body {
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-align: center;
+            padding: 50px 20px; margin: 0; min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .container {
+            max-width: 600px; background: rgba(255, 255, 255, 0.1); border-radius: 15px; padding: 40px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37); border: 1px solid rgba(255, 255, 255, 0.18);
+        }
         h1 { font-size: 4rem; margin: 0 0 20px 0; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3); }
         h2 { font-size: 1.5rem; margin: 0 0 30px 0; opacity: 0.9; }
         p { font-size: 1.1rem; line-height: 1.6; opacity: 0.8; margin-bottom: 20px; }
-        .url { font-family: monospace; background: rgba(0, 0, 0, 0.2); padding: 5px 10px; border-radius: 5px; font-size: 0.9rem; word-break: break-all; }
-        a { display: inline-block; background: rgba(255, 255, 255, 0.2); color: white; text-decoration: none; padding: 12px 30px; border-radius: 25px; border: 1px solid rgba(255, 255, 255, 0.3); margin-top: 20px; }
-        .dev-note { font-size: 0.9rem; opacity: 0.6; margin-top: 30px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.2); }
+        .url {
+            font-family: monospace; background: rgba(0, 0, 0, 0.2); padding: 5px 10px; border-radius: 5px;
+            font-size: 0.9rem; word-break: break-all;
+        }
+        a {
+            display: inline-block; background: rgba(255, 255, 255, 0.2); color: white; text-decoration: none;
+            padding: 12px 30px; border-radius: 25px; border: 1px solid rgba(255, 255, 255, 0.3); margin-top: 20px;
+        }
+        .dev-note {
+            font-size: 0.9rem; opacity: 0.6; margin-top: 30px; padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
     </style>
 </head>
 <body>

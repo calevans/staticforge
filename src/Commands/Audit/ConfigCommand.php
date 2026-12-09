@@ -118,7 +118,6 @@ class ConfigCommand extends Command
         $features = $featureManager->getFeatures();
 
         $checkedFeatures = 0;
-        $featureErrors = 0;
 
         foreach ($features as $feature) {
             if (!$feature instanceof ConfigurableFeatureInterface) {
@@ -127,7 +126,6 @@ class ConfigCommand extends Command
 
             $checkedFeatures++;
             $featureName = $feature->getName();
-            $thisFeatureHasError = false;
 
             // Check siteconfig.yaml requirements
             foreach ($feature->getRequiredConfig() as $key) {
@@ -144,7 +142,6 @@ class ConfigCommand extends Command
                         'type' => 'Config',
                         'message' => $message
                     ];
-                    $thisFeatureHasError = true;
                 }
             }
 
@@ -157,12 +154,7 @@ class ConfigCommand extends Command
                         'type' => 'Env',
                         'message' => "Missing environment variable: {$key}"
                     ];
-                    $thisFeatureHasError = true;
                 }
-            }
-
-            if ($thisFeatureHasError) {
-                $featureErrors++;
             }
         }
 

@@ -286,7 +286,11 @@ class SiteUploader
 
     private function isSafeRelativePath(string $path): bool
     {
-        if ($path === '' || preg_match('/[\x00-\x1f\x7f]/', $path) === 1 || preg_match('#^([/\\\\]|[a-zA-Z]:)#', $path) === 1) {
+        if (
+            $path === ''
+            || preg_match('/[\x00-\x1f\x7f]/', $path) === 1
+            || preg_match('#^([/\\\\]|[a-zA-Z]:)#', $path) === 1
+        ) {
             return false;
         }
 

@@ -15,8 +15,12 @@ class EstimatedReadingTimeService
      * @param string $plural Label for >1 minutes (default: "min read")
      * @return array{minutes: int, label: string}
      */
-    public function calculate(string $content, int $wpm = 200, string $singular = 'min read', string $plural = 'min read'): array
-    {
+    public function calculate(
+        string $content,
+        int $wpm = 200,
+        string $singular = 'min read',
+        string $plural = 'min read'
+    ): array {
         // Strip HTML tags
         $text = strip_tags($content);
 

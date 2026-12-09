@@ -253,7 +253,8 @@ class ContentCommand extends Command
                         continue;
                     }
 
-                    // Skip .html links - these are likely output paths (permalinks) and should be validated by audit:links post-build
+                    // Skip .html links - these are likely output paths (permalinks) and should be validated
+                    // by audit:links post-build
                     if (str_ends_with($link, '.html')) {
                         continue;
                     }

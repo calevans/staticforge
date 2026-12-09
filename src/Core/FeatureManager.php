@@ -350,7 +350,10 @@ class FeatureManager
         try {
             $feature = $this->featureFactory->make($className);
             if (!$feature instanceof FeatureInterface) {
-                 $this->logger->log('WARNING', "Class {$className} from package {$packageName} does not implement FeatureInterface.");
+                 $this->logger->log(
+                     'WARNING',
+                     "Class {$className} from package {$packageName} does not implement FeatureInterface."
+                 );
                  return;
             }
 

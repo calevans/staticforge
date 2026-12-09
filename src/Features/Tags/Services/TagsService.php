@@ -174,7 +174,6 @@ class TagsService
             return [];
         }
 
-        $relatedFiles = [];
         $scoredFiles = [];
 
         foreach ($tags as $tag) {
@@ -199,8 +198,6 @@ class TagsService
         arsort($scoredFiles);
 
         // Return top related files (limit to 10)
-        $relatedFiles = array_slice(array_keys($scoredFiles), 0, 10);
-
-        return $relatedFiles;
+        return array_slice(array_keys($scoredFiles), 0, 10);
     }
 }

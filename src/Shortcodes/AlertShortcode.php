@@ -21,7 +21,8 @@ class AlertShortcode extends BaseShortcode
         // Markdown usually processes content inside block tags if configured.
         // But here we are replacing [[alert]]...[[/alert]] with <div class="alert">...</div>.
         // If we return HTML, MarkdownRenderer will see HTML.
-        // Standard Markdown parsers treat HTML blocks as raw HTML and don't process markdown inside them unless configured (markdown="1").
+        // Standard Markdown parsers treat HTML blocks as raw HTML and don't process markdown inside them
+        // unless configured (markdown="1").
         // However, we have `processMarkdown($content)` helper in BaseShortcode.
         // If we use it, we convert inner markdown to HTML *now*.
         // This is probably safer.

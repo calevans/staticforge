@@ -61,7 +61,9 @@ class HtmlRendererService extends BaseRendererService
                 }
 
                 if (!is_readable($realFilePath)) {
-                    throw new \RuntimeException("Failed to read file: {$filePath} (Permission denied or file not found)");
+                    throw new \RuntimeException(
+                        "Failed to read file: {$filePath} (Permission denied or file not found)"
+                    );
                 }
 
                 $content = file_get_contents($realFilePath);

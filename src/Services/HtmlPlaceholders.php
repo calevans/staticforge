@@ -23,11 +23,15 @@ final class HtmlPlaceholders
      */
     public static function reserve(RenderEvent $event, string $html): string
     {
-        $event->extra[self::EXTRA_KEY] ??= [];
+        $placeholders = $event->extra[self::EXTRA_KEY] ?? [];
+        if (!is_array($placeholders)) {
+            $placeholders = [];
+        }
         $event->extra[self::NONCE_KEY] ??= bin2hex(random_bytes(6));
 
-        $token = 'SFPH' . $event->extra[self::NONCE_KEY] . 'N' . count($event->extra[self::EXTRA_KEY]) . 'E';
-        $event->extra[self::EXTRA_KEY][$token] = $html;
+        $token = 'SFPH' . $event->extra[self::NONCE_KEY] . 'N' . count($placeholders) . 'E';
+        $placeholders[$token] = $html;
+        $event->extra[self::EXTRA_KEY] = $placeholders;
 
         return $token;
     }

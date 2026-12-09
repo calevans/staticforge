@@ -21,8 +21,11 @@ class TemplateRenderer
     private ?string $cachedTemplateDir = null;
     private ?string $cachedActiveTemplate = null;
 
-    public function __construct(TemplateVariableBuilder $variableBuilder, Log $logger, ?AssetManager $assetManager = null)
-    {
+    public function __construct(
+        TemplateVariableBuilder $variableBuilder,
+        Log $logger,
+        ?AssetManager $assetManager = null
+    ) {
         $this->variableBuilder = $variableBuilder;
         $this->logger = $logger;
         $this->assetManager = $assetManager;
@@ -141,7 +144,8 @@ class TemplateRenderer
 
     private function getTwig(Container $container, string $templateDir, string $activeTemplate): TwigEnvironment
     {
-        if ($container->has('twig')
+        if (
+            $container->has('twig')
             && $container->getVariable('twig_template_dir') === $templateDir
             && $container->getVariable('twig_active_template') === $activeTemplate
         ) {
@@ -152,7 +156,8 @@ class TemplateRenderer
             }
         }
 
-        if ($this->cachedTwig
+        if (
+            $this->cachedTwig
             && $this->cachedTemplateDir === $templateDir
             && $this->cachedActiveTemplate === $activeTemplate
         ) {
