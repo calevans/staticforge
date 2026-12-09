@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace EICC\StaticForge\Features\MenuBuilder\Services;
 
 class MenuHtmlGenerator
@@ -41,7 +43,8 @@ class MenuHtmlGenerator
         // 2. Check for Legacy Dropdown (Key 0 exists)
         // This preserves the specific markup for "Dropdowns" (menu: X.0)
         if (isset($menuItems[0])) {
-            $dropdownTitle = $menuItems[0]['title'] ?? 'Menu';
+            // Items can come from any COLLECT_MENU_ITEMS listener, so don't assume strings.
+            $dropdownTitle = (string)($menuItems[0]['title'] ?? 'Menu');
             $submenuPosition = 0;
 
             $dropdownClass = $menuNumber > 0 ? "dropdown menu-{$menuNumber}-{$submenuPosition}" : "dropdown";
@@ -58,8 +61,10 @@ class MenuHtmlGenerator
                 // Render children as simple links
                 $itemClass = $menuNumber > 0 ? "menu-{$menuNumber}-{$key}" : "";
                 $liClass = $itemClass ? ' class="' . $itemClass . '"' : '';
-                $html .= '      <li' . $liClass . '><a href="' . htmlspecialchars($item['url']) . '">' .
-                         htmlspecialchars($item['title']) . '</a></li>' . "\n";
+                $url = (string)($item['url'] ?? '#');
+                $title = (string)($item['title'] ?? '');
+                $html .= '      <li' . $liClass . '><a href="' . htmlspecialchars($url) . '">' .
+                         htmlspecialchars($title) . '</a></li>' . "\n";
             }
 
             $html .= '    </ul>' . "\n";
@@ -113,8 +118,8 @@ class MenuHtmlGenerator
         $html = '  <li' . $liClass . '>';
 
         // Render Link
-        $title = $item['title'] ?? '';
-        $url = $item['url'] ?? '#';
+        $title = (string)($item['title'] ?? '');
+        $url = (string)($item['url'] ?? '#');
 
         if ($title) {
             $html .= '<a href="' . htmlspecialchars($url) . '">' . htmlspecialchars($title) . '</a>';

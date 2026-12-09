@@ -38,6 +38,21 @@ class MenuHtmlGeneratorTest extends TestCase
         $this->assertStringContainsString('<a href="/about/">About</a>', $html);
     }
 
+    public function testGenerateMenuHtmlAcceptsNonStringTitlesFromListeners(): void
+    {
+        $html = $this->generator->generateMenuHtml(['direct' => [['title' => 404, 'url' => '/404/']]]);
+
+        $this->assertStringContainsString('<a href="/404/">404</a>', $html);
+    }
+
+    public function testLegacyDropdownToleratesMissingKeys(): void
+    {
+        $html = $this->generator->generateMenuHtml([0 => ['title' => 7], 1 => []]);
+
+        $this->assertStringContainsString('<span class="dropdown-title">7</span>', $html);
+        $this->assertStringContainsString('<a href="#"></a>', $html);
+    }
+
     public function testGenerateMenuHtmlEscapesSpecialCharacters(): void
     {
         $menuItems = [

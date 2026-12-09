@@ -1,14 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace EICC\StaticForge\Features\MenuBuilder\Services;
+
+use EICC\Utils\Log;
 
 class MenuScanner
 {
-    private MenuStructureBuilder $structureBuilder;
-
-    public function __construct(MenuStructureBuilder $structureBuilder)
-    {
-        $this->structureBuilder = $structureBuilder;
+    public function __construct(
+        private MenuStructureBuilder $structureBuilder,
+        private Log $logger
+    ) {
     }
 
     /**
@@ -36,12 +39,15 @@ class MenuScanner
     {
         $metadata = $fileData['metadata'];
 
-        if (isset($metadata['menu'])) {
-            $menuPositions = $this->structureBuilder->parseMenuValue($metadata['menu']);
+        // YAML reads `menu: 1` as an int and `menu: 1.2` as a float.
+        if (isset($metadata['menu']) && is_scalar($metadata['menu'])) {
+            $menuPositions = $this->structureBuilder->parseMenuValue((string)$metadata['menu']);
 
             foreach ($menuPositions as $position) {
-                // Get title from metadata or extract from file
-                $title = $metadata['title'] ?? $this->extractTitleFromFile($fileData['path']);
+                // YAML reads `title: 1984` as an int
+                $title = is_scalar($metadata['title'] ?? null)
+                    ? (string)$metadata['title']
+                    : $this->extractTitleFromFile($fileData['path']);
 
                 $this->structureBuilder->addMenuEntry($position, $fileData, $title, $menuData);
             }
@@ -50,9 +56,13 @@ class MenuScanner
 
     private function extractTitleFromFile(string $filePath): string
     {
-        // An unreadable file falls back to its name below; the PHP warning would only add noise to the build.
+        // The warning is replaced by the log entry below, which names the file and the fallback.
         $content = @file_get_contents($filePath);
         if ($content === false) {
+            $this->logger->log(
+                'WARNING',
+                "MenuBuilder: could not read {$filePath}; using its file name as the menu title"
+            );
             return ucfirst(pathinfo($filePath, PATHINFO_FILENAME));
         }
 

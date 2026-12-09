@@ -6,6 +6,7 @@ namespace EICC\StaticForge\Tests\Unit\Features\MenuBuilder\Services;
 
 use EICC\StaticForge\Features\MenuBuilder\Services\MenuScanner;
 use EICC\StaticForge\Features\MenuBuilder\Services\MenuStructureBuilder;
+use EICC\Utils\Log;
 use PHPUnit\Framework\TestCase;
 
 class MenuScannerTest extends TestCase
@@ -15,7 +16,7 @@ class MenuScannerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->scanner = new MenuScanner(new MenuStructureBuilder());
+        $this->scanner = new MenuScanner(new MenuStructureBuilder(), $this->createStub(Log::class));
         $this->tmpDir = sys_get_temp_dir() . '/staticforge_menuscanner_' . uniqid();
         mkdir($this->tmpDir, 0755, true);
     }
@@ -72,7 +73,13 @@ class MenuScannerTest extends TestCase
             ['path' => $filePath, 'url' => '/x/', 'metadata' => ['menu' => '1']],
         ];
 
-        $result = $this->scanner->scanFilesForMenus($discoveredFiles);
+        $logger = $this->createMock(Log::class);
+        $logger->expects($this->once())
+            ->method('log')
+            ->with('WARNING', $this->stringContains($filePath));
+        $scanner = new MenuScanner(new MenuStructureBuilder(), $logger);
+
+        $result = $scanner->scanFilesForMenus($discoveredFiles);
 
         $this->assertEquals('Does-not-exist', $result[1]['direct'][0]['title']);
     }
@@ -159,5 +166,41 @@ class MenuScannerTest extends TestCase
         $result = $this->scanner->scanFilesForMenus($discoveredFiles);
 
         $this->assertEquals('Data', $result[1]['direct'][0]['title']);
+    }
+
+    public function testScanFilesForMenusCastsIntMenuValueToString(): void
+    {
+        $result = $this->scanner->scanFilesForMenus([
+            ['path' => $this->tmpDir . '/a.md', 'url' => '/a/', 'metadata' => ['menu' => 1, 'title' => 'A']],
+        ]);
+
+        $this->assertSame('A', $result[1]['direct'][0]['title']);
+    }
+
+    public function testScanFilesForMenusCastsIntTitleToString(): void
+    {
+        $result = $this->scanner->scanFilesForMenus([
+            ['path' => $this->tmpDir . '/a.md', 'url' => '/a/', 'metadata' => ['menu' => '1', 'title' => 1984]],
+        ]);
+
+        $this->assertSame('1984', $result[1]['direct'][0]['title']);
+    }
+
+    public function testScanFilesForMenusCastsFloatMenuValueToDropdownPosition(): void
+    {
+        $result = $this->scanner->scanFilesForMenus([
+            ['path' => $this->tmpDir . '/a.md', 'url' => '/a/', 'metadata' => ['menu' => 1.2, 'title' => 'A']],
+        ]);
+
+        $this->assertSame("A", $result[1][2]["title"]);
+    }
+
+    public function testScanFilesForMenusSkipsNonScalarMenuValue(): void
+    {
+        $result = $this->scanner->scanFilesForMenus([
+            ['path' => $this->tmpDir . '/a.md', 'url' => '/a/', 'metadata' => ['menu' => ['x'], 'title' => 'A']],
+        ]);
+
+        $this->assertSame([], $result);
     }
 }
