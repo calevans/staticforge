@@ -132,4 +132,54 @@ class LinksCommandTest extends UnitTestCase
         $this->assertFalse($command->isExternalForTest('/internal/page.html'));
         $this->assertFalse($command->isExternalForTest('relative/page.html'));
     }
+
+    public function testExternalHttpClientOptionsSetPrereqCallback(): void
+    {
+        $options = $this->optionsFor(true);
+
+        $this->assertIsCallable($options['extra']['curl'][CURLOPT_PREREQFUNCTION]);
+        $this->assertSame('*', $options['no_proxy']);
+    }
+
+    public function testInternalHttpClientOptionsHaveNoPrereqCallback(): void
+    {
+        $options = $this->optionsFor(false);
+
+        $this->assertArrayNotHasKey('extra', $options);
+    }
+
+    public function testHttpClientOptionsCapTotalDurationAtTenSeconds(): void
+    {
+        $this->assertSame(10, $this->optionsFor(true)['max_duration']);
+        $this->assertSame(10, $this->optionsFor(false)['max_duration']);
+    }
+
+    public function testPrereqCallbackAbortsNonPublicAndAllowsPublicIps(): void
+    {
+        $callback = $this->optionsFor(true)['extra']['curl'][CURLOPT_PREREQFUNCTION];
+        $ch = curl_init();
+
+        $this->assertSame(CURL_PREREQFUNC_ABORT, $callback($ch, '127.0.0.1'));
+        $this->assertSame(CURL_PREREQFUNC_ABORT, $callback($ch, '10.0.0.1'));
+        $this->assertSame(CURL_PREREQFUNC_ABORT, $callback($ch, '169.254.169.254'));
+        $this->assertSame(CURL_PREREQFUNC_OK, $callback($ch, '93.184.216.34'));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function optionsFor(bool $external): array
+    {
+        $command = new class ($this->container) extends LinksCommand {
+            /**
+             * @return array<string, mixed>
+             */
+            public function getHttpClientOptionsForTest(bool $external): array
+            {
+                return $this->buildHttpClientOptions($external);
+            }
+        };
+
+        return $command->getHttpClientOptionsForTest($external);
+    }
 }

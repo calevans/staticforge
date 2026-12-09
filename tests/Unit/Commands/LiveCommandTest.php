@@ -130,4 +130,29 @@ class LiveCommandTest extends UnitTestCase
 
         $this->assertStringContainsString('staticforge-test-invalid-host.invalid', $tester->getDisplay());
     }
+
+    public function testCurlDefaultsAbortNonPublicIpsAndAllowPublicOnes(): void
+    {
+        $command = new class ($this->container) extends LiveCommand {
+            /**
+             * @return array<int, mixed>
+             */
+            public function getCurlDefaultsForTest(string $url): array
+            {
+                return $this->buildCurlDefaults($url);
+            }
+        };
+
+        $defaults = $command->getCurlDefaultsForTest('https://example.com');
+        $callback = $defaults[CURLOPT_PREREQFUNCTION];
+        $ch = curl_init();
+
+        $this->assertSame('', $defaults[CURLOPT_PROXY]);
+        $this->assertSame('*', $defaults[CURLOPT_NOPROXY]);
+        $this->assertIsCallable($callback);
+        $this->assertSame(CURL_PREREQFUNC_ABORT, $callback($ch, '127.0.0.1'));
+        $this->assertSame(CURL_PREREQFUNC_ABORT, $callback($ch, '10.0.0.1'));
+        $this->assertSame(CURL_PREREQFUNC_ABORT, $callback($ch, '169.254.169.254'));
+        $this->assertSame(CURL_PREREQFUNC_OK, $callback($ch, '93.184.216.34'));
+    }
 }

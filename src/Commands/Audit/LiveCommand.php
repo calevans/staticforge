@@ -83,8 +83,8 @@ class LiveCommand extends Command
             $this->io->warning('TLS verification is disabled (--insecure). Results may be unreliable.');
         }
 
-        if (!function_exists('curl_init')) {
-            $this->io->error("The CURL PHP extension is required for this command.");
+        if (!defined('CURLOPT_PREREQFUNCTION')) {
+            $this->io->error("This command needs the PHP curl extension built against libcurl 7.80 or newer.");
             return Command::FAILURE;
         }
 
@@ -245,6 +245,13 @@ class LiveCommand extends Command
             CURLOPT_MAXREDIRS => 5,
             CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
             CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            // Through a proxy the IP check below would only ever see the proxy, so never use one.
+            CURLOPT_PROXY => '',
+            CURLOPT_NOPROXY => '*',
+            // The URL was vetted once; a redirect or DNS rebind could still land on an internal
+            // address, so check the IP curl actually connects to on every hop.
+            CURLOPT_PREREQFUNCTION => static fn(\CurlHandle $ch, string $primaryIp): int =>
+                UrlSafetyValidator::isPublicIp($primaryIp) ? CURL_PREREQFUNC_OK : CURL_PREREQFUNC_ABORT,
         ];
     }
 
@@ -359,8 +366,20 @@ class LiveCommand extends Command
             ],
         ]);
 
+        // Resolve and vet once, then connect to that IP, so a rebinding DNS answer can't
+        // swap in an internal address after assertSafe() ran.
+        $name = trim($host, '[]');
+        $ip = filter_var($name, FILTER_VALIDATE_IP) !== false ? $name : gethostbyname($name);
+        if ($ip === $name && filter_var($name, FILTER_VALIDATE_IP) === false) {
+            return [false, "could not resolve {$name} to an IPv4 address"];
+        }
+        if (!UrlSafetyValidator::isPublicIp($ip)) {
+            return [false, "{$name} does not resolve to a public address"];
+        }
+        $target = str_contains($ip, ':') ? "[{$ip}]" : $ip;
+
         $client = @stream_socket_client(
-            "ssl://{$host}:{$port}",
+            "ssl://{$target}:{$port}",
             $errno,
             $errstr,
             10,

@@ -15,6 +15,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\HttpClient\CurlHttpClient;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 use RecursiveIteratorIterator;
@@ -384,7 +385,14 @@ class LinksCommand extends Command
     private function validateExternalLinks(array $urls, int $concurrency, array $urlMap): array
     {
         $errors = [];
-        $this->httpClient = HttpClient::create($this->buildHttpClientOptions(true));
+        if (!defined('CURLOPT_PREREQFUNCTION')) {
+            $this->io->warning(
+                'External links were not checked: they need the PHP curl extension built against libcurl 7.80 or newer.'
+            );
+            return $errors;
+        }
+        // Curl specifically, because only it honours the per-hop IP check in buildHttpClientOptions().
+        $this->httpClient = new CurlHttpClient($this->buildHttpClientOptions(true));
 
         $safeUrls = [];
         foreach ($urls as $url) {
@@ -492,7 +500,7 @@ class LinksCommand extends Command
      */
     protected function buildHttpClientOptions(bool $external): array
     {
-        return [
+        $options = [
             'headers' => ['User-Agent' => 'StaticForge-LinkChecker/1.0'],
             'timeout' => 5,
             // timeout is per-read idle time; this caps a host that trickles bytes and stalls its batch.
@@ -501,5 +509,18 @@ class LinksCommand extends Command
             'verify_host' => !$this->insecure,
             'max_redirects' => $external ? 3 : 5,
         ];
+
+        if ($external) {
+            // Through a proxy the IP check below would only ever see the proxy, so never use one.
+            $options['no_proxy'] = '*';
+            // assertSafe() vets only the first hop; a redirect or DNS rebind could still reach an
+            // internal address, so check the IP curl is about to send each request to.
+            $options['extra'] = ['curl' => [
+                CURLOPT_PREREQFUNCTION => static fn(\CurlHandle $ch, string $primaryIp): int =>
+                    UrlSafetyValidator::isPublicIp($primaryIp) ? CURL_PREREQFUNC_OK : CURL_PREREQFUNC_ABORT,
+            ]];
+        }
+
+        return $options;
     }
 }
